@@ -22,6 +22,8 @@
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/task/bind_post_task.h"
+#include "base/task/sequenced_task_runner.h"
 #include "base/task/task_traits.h"
 #include "base/task/thread_pool.h"
 #include "base/time/time.h"
@@ -545,15 +547,21 @@ void AIChatService::MaybeInitStorage() {
       // buffers the start until SetDatabase() reports the model ready. The
       // database is attached in OnOsCryptAsyncReady() once the encryptor is
       // available.
+      auto on_remote_changes = base::BindPostTask(
+          base::SequencedTaskRunner::GetCurrentDefault(),
+          base::BindRepeating(&AIChatService::OnRemoteSyncChangesApplied,
+                              weak_ptr_factory_.GetWeakPtr()));
       db_task_runner_->PostTask(
           FROM_HERE,
           base::BindOnce(
-              [](scoped_refptr<AIChatSyncBackend> backend) {
+              [](scoped_refptr<AIChatSyncBackend> backend,
+                 base::RepeatingClosure on_remote_changes) {
                 backend->SetBridge(std::make_unique<AIChatSyncBridge>(
                     std::make_unique<syncer::ClientTagBasedDataTypeProcessor>(
-                        syncer::AI_CHAT_CONVERSATION, base::DoNothing())));
+                        syncer::AI_CHAT_CONVERSATION, base::DoNothing()),
+                    std::move(on_remote_changes)));
               },
-              sync_backend_));
+              sync_backend_, std::move(on_remote_changes)));
     }
     if (!ai_chat_db_ && !os_crypt_init_pending_) {
       DVLOG(0) << "Initializing OS Crypt Async";
@@ -766,6 +774,13 @@ void AIChatService::ReloadConversations(bool from_cancel) {
   for (auto& callback : previous_callbacks) {
     LoadConversationsLazy(std::move(callback));
   }
+}
+
+void AIChatService::OnRemoteSyncChangesApplied() {
+  if (!ai_chat_db_) {
+    return;
+  }
+  ReloadConversations(false);
 }
 
 void AIChatService::MaybeAssociateContent(
@@ -1108,20 +1123,6 @@ void AIChatService::MaybeUnloadConversation(
 }
 
 mojom::ServiceStatePtr AIChatService::BuildState() {
-  bool has_user_dismissed_storage_notice =
-      profile_prefs_->GetBoolean(prefs::kUserDismissedStorageNotice);
-  base::Time last_accepted_disclaimer =
-      profile_prefs_->GetTime(ai_chat::prefs::kLastAcceptedDisclaimer);
-
-  bool is_user_opted_in = !last_accepted_disclaimer.is_null();
-
-  // Premium prompt is only shown conditionally (e.g. the user hasn't dismissed
-  // it and it's been some time since the user started using the feature).
-  bool can_show_premium_prompt =
-      !profile_prefs_->GetBoolean(prefs::kUserDismissedPremiumPrompt) &&
-      !last_accepted_disclaimer.is_null() &&
-      last_accepted_disclaimer < base::Time::Now() - base::Days(1);
-
   bool is_storage_enabled =
       profile_prefs_->GetBoolean(prefs::kBraveChatStorageEnabled);
 

@@ -253,3 +253,26 @@
   padding: 0 4px;
   background: var(--leo-color-container-background);
 }
+
+.bulkToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0 8px;
+}
+
+.bulkToolbarActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.selectionCheckbox {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: var(--leo-color-button-background);
+}
