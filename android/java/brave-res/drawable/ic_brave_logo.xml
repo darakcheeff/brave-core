@@ -14,11 +14,11 @@
           android:endY="163.016"
           android:endX="154.177"
           android:type="linear">
-        <item android:offset="0" android:color="#FFFF5500"/>
-        <item android:offset="0.409877" android:color="#FFFF5500"/>
-        <item android:offset="0.49434" android:color="#FFFF4530"/>
-        <item android:offset="0.572365" android:color="#FFFF2000"/>
-        <item android:offset="1" android:color="#FFFF2000"/>
+        <item android:offset="0" android:color="#FF1BC274"/>
+        <item android:offset="0.409877" android:color="#FF1BC274"/>
+        <item android:offset="0.49434" android:color="#FF3BC263"/>
+        <item android:offset="0.572365" android:color="#FF1BC251"/>
+        <item android:offset="1" android:color="#FF1BC251"/>
       </gradient>
     </aapt:attr>
   </path>
