@@ -126,6 +126,7 @@ public class BraveManageSyncSettings extends ManageSyncSettings {
             syncAIChat.setTitle(R.string.brave_sync_ai_chat);
             syncAIChat.setPersistent(false);
             syncAIChat.setVisible(true);
+            syncAIChat.setOnPreferenceChangeListener(this);
             getPreferenceScreen().addPreference(syncAIChat);
 
             mSyncTypeSwitchPreferencesMap.put(UserSelectableType.AI_CHAT, syncAIChat);
