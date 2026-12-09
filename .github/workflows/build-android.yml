@@ -671,7 +671,7 @@ jobs:
             APKSIGNER=$(find "$GITHUB_WORKSPACE/src/third_party/android_sdk" -name "apksigner" 2>/dev/null | sort -V | tail -n 1)
             if [ -n "$KEYSTORE" ] && [ -n "$ZIPALIGN" ] && [ -n "$APKSIGNER" ]; then
               echo "Compressing native .so libraries in APK and re-signing with $KEYSTORE..."
-              python3 -c 'import textwrap; exec(textwrap.dedent("""
+              python3 -c 'import textwrap; exec(textwrap.dedent("""\
                 import sys, zipfile
                 src, dst = sys.argv[1], sys.argv[2]
                 with zipfile.ZipFile(src, "r") as zin, zipfile.ZipFile(dst, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zout:
@@ -688,7 +688,7 @@ jobs:
                         else:
                             zi.compress_type = item.compress_type
                         zout.writestr(zi, data)
-              """))' "$DEST" "${DEST}.repacked" && \
+                """))' "$DEST" "${DEST}.repacked" && \
               "$ZIPALIGN" -f -p 4 "${DEST}.repacked" "${DEST}.aligned" && \
               "$APKSIGNER" sign \
                 --ks "$KEYSTORE" \
