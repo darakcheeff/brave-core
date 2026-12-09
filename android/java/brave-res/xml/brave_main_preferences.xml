@@ -21,15 +21,15 @@
         android:key="brave_profiles"
         android:icon="@drawable/ic_profile_switcher"
         android:order="0"
-        android:title="Profiles"
-        android:summary="Manage isolated profiles and split-screen windows"/>
+        android:title="@string/brave_custom_profiles_title"
+        android:summary="@string/brave_custom_profiles_summary"/>
     <org.chromium.components.browser_ui.settings.ChromeBasePreference
         android:fragment="org.chromium.chrome.browser.settings.BraveBackupRestoreFragment"
         android:key="brave_backup_restore"
         android:icon="@drawable/ic_backup_restore"
         android:order="0"
-        android:title="Backup &amp; Restore"
-        android:summary="Export and import encrypted .bravebak archives of profiles and data"/>
+        android:title="@string/brave_custom_backup_title"
+        android:summary="@string/brave_custom_backup_summary"/>
     <org.chromium.components.browser_ui.settings.ChromeBasePreference
         android:fragment="org.chromium.chrome.browser.privacy.settings.BravePrivacySettings"
         android:key="brave_shields_and_privacy"
@@ -47,22 +47,22 @@
         android:key="brave_extensions"
         android:icon="@drawable/ic_extension"
         android:order="4"
-        android:title="Extensions"
-        android:summary="Manage extensions and security controls"/>
+        android:title="@string/brave_custom_extensions_title"
+        android:summary="@string/brave_custom_extensions_summary"/>
     <org.chromium.components.browser_ui.settings.ChromeBasePreference
         android:fragment="org.chromium.chrome.browser.settings.BraveAutomationPreferences"
         android:key="brave_automation"
         android:icon="@drawable/ic_automation"
         android:order="4"
-        android:title="AI Automation &amp; Stealth MCP"
-        android:summary="Native MCP server (127.0.0.1:8765) and stealth anti-detection for AI agents"/>
+        android:title="@string/brave_custom_mcp_title"
+        android:summary="@string/brave_custom_mcp_summary"/>
     <org.chromium.components.browser_ui.settings.ChromeBasePreference
         android:fragment="org.chromium.chrome.browser.settings.BraveTorPreferences"
         android:key="brave_tor"
         android:icon="@drawable/ic_tor_onion"
         android:order="4"
-        android:title="Tor (.onion) Integration"
-        android:summary="Embedded Tor daemon, onion routing, and bridge censorship circumvention"/>
+        android:title="@string/brave_custom_tor_title"
+        android:summary="@string/brave_custom_tor_summary"/>
     <org.chromium.components.browser_ui.settings.ChromeBasePreference
         android:fragment="org.chromium.chrome.browser.playlist.settings.BravePlaylistPreferences"
         android:key="brave_playlist"

@@ -6,18 +6,30 @@
 package org.chromium.chrome.browser.settings;
 
 import android.content.Context;
-import android.content.DialogInterface;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceViewHolder;
 
 import org.chromium.base.supplier.MonotonicObservableSupplier;
 import org.chromium.base.supplier.ObservableSuppliers;
@@ -32,32 +44,81 @@ import org.chromium.components.browser_ui.settings.SettingsUtils;
 import java.util.List;
 
 /**
- * Settings fragment for Multi-Profile management and Android 10 EMUI split-screen window launches.
+ * Settings fragment for Multi-Profile management, color theming, and split-screen window launches.
  */
 public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         implements Preference.OnPreferenceClickListener {
 
-    public static final String PREF_ACTIVE_PROFILE_INFO = "pref_active_profile_info";
     public static final String PREF_PROFILES_CATEGORY = "profiles_list_category";
     public static final String PREF_ADD_PROFILE = "pref_add_profile";
 
     private final SettableMonotonicObservableSupplier<String> mPageTitle =
             ObservableSuppliers.createMonotonic();
 
-    private ChromeBasePreference mActiveProfilePref;
     private PreferenceCategory mProfilesCategory;
     private ChromeBasePreference mAddProfilePref;
 
-    private static final String[] COLOR_NAMES = new String[] {
-        "Blue", "Purple", "Emerald Green", "Orange", "Rose Red"
+    private static final int[] COLOR_NAME_RES = new int[] {
+        R.string.brave_profiles_color_blue,
+        R.string.brave_profiles_color_purple,
+        R.string.brave_profiles_color_emerald,
+        R.string.brave_profiles_color_orange,
+        R.string.brave_profiles_color_rose
     };
+
+    /**
+     * Preference row that draws a colored border around the currently active profile.
+     */
+    private static class ProfileItemPreference extends ChromeBasePreference {
+        private final boolean mIsActive;
+        private final int mProfileColor;
+
+        ProfileItemPreference(Context context, boolean isActive, int profileColor) {
+            super(context);
+            mIsActive = isActive;
+            mProfileColor = profileColor;
+        }
+
+        @Override
+        public void onBindViewHolder(PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            View itemView = holder.itemView;
+            float density = itemView.getResources().getDisplayMetrics().density;
+            if (mIsActive) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(12f * density);
+                bg.setColor(ColorUtils.setAlphaComponent(mProfileColor, 26));
+                bg.setStroke((int) (2.5f * density), mProfileColor);
+                itemView.setBackground(bg);
+
+                ViewGroup.LayoutParams lp = itemView.getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    int hMargin = (int) (10f * density);
+                    int vMargin = (int) (4f * density);
+                    ((ViewGroup.MarginLayoutParams) lp).setMargins(hMargin, vMargin, hMargin, vMargin);
+                    itemView.setLayoutParams(lp);
+                }
+            } else {
+                TypedValue outValue = new TypedValue();
+                itemView.getContext().getTheme().resolveAttribute(
+                        android.R.attr.selectableItemBackground, outValue, true);
+                itemView.setBackgroundResource(outValue.resourceId);
+
+                ViewGroup.LayoutParams lp = itemView.getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ((ViewGroup.MarginLayoutParams) lp).setMargins(0, 0, 0, 0);
+                    itemView.setLayoutParams(lp);
+                }
+            }
+        }
+    }
 
     @Override
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, String rootKey) {
         SettingsUtils.addPreferencesFromResource(this, R.xml.brave_profile_switcher_preferences);
-        mPageTitle.set("Profiles");
+        mPageTitle.set(getString(R.string.brave_custom_profiles_title));
 
-        mActiveProfilePref = (ChromeBasePreference) findPreference(PREF_ACTIVE_PROFILE_INFO);
         mProfilesCategory = (PreferenceCategory) findPreference(PREF_PROFILES_CATEGORY);
         mAddProfilePref = (ChromeBasePreference) findPreference(PREF_ADD_PROFILE);
 
@@ -73,46 +134,80 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         return mPageTitle;
     }
 
-    private void refreshProfilesList() {
-        BraveMultiProfileManager manager = BraveMultiProfileManager.getInstance();
-        BraveProfileInfo active = manager.getActiveProfile();
+    private String getLocalizedProfileName(BraveProfileInfo profile) {
+        if (profile.isDefault() && "Personal".equals(profile.getName())) {
+            return getString(R.string.brave_profiles_default_name);
+        }
+        return profile.getName();
+    }
 
-        if (mActiveProfilePref != null) {
-            mActiveProfilePref.setTitle(active.getName() + " [Active]");
-            mActiveProfilePref.setSummary("Directory: " + active.getProfileDir() + "\nTask: " + active.getTaskAffinity());
+    private String getColorName(int colorIndex) {
+        if (colorIndex >= 0 && colorIndex < COLOR_NAME_RES.length) {
+            return getString(COLOR_NAME_RES[colorIndex]);
+        }
+        return getString(COLOR_NAME_RES[0]);
+    }
+
+    private Drawable createProfileColorIcon(Context context, int profileColor) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int size = (int) (36f * density);
+        int inset = (int) (7f * density);
+
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(profileColor);
+        circle.setSize(size, size);
+
+        Drawable icon = AppCompatResources.getDrawable(context, R.drawable.ic_profile_switcher);
+        if (icon == null) {
+            return circle;
+        }
+        Drawable tinted = DrawableCompat.wrap(icon.mutate());
+        DrawableCompat.setTint(tinted, Color.WHITE);
+
+        LayerDrawable layer = new LayerDrawable(new Drawable[] {circle, tinted});
+        layer.setLayerInset(1, inset, inset, inset, inset);
+        return layer;
+    }
+
+    private void refreshProfilesList() {
+        Context context = getContext();
+        if (context == null || mProfilesCategory == null) return;
+
+        BraveMultiProfileManager manager = BraveMultiProfileManager.getInstance();
+        mProfilesCategory.removeAll();
+
+        List<BraveProfileInfo> profiles = manager.getProfiles();
+        for (BraveProfileInfo profile : profiles) {
+            int profileColor = profile.getAvatarColor();
+            ProfileItemPreference pref =
+                    new ProfileItemPreference(context, profile.isCurrent(), profileColor);
+            pref.setKey("profile_item_" + profile.getId());
+            pref.setIcon(createProfileColorIcon(context, profileColor));
+
+            String displayName = getLocalizedProfileName(profile);
+            if (profile.isCurrent()) {
+                displayName = displayName + " (" + getString(R.string.brave_profiles_current_badge) + ")";
+            }
+            pref.setTitle(displayName);
+
+            String colorName = getColorName(profile.getAvatarColorIndex());
+            pref.setSummary(
+                    getString(
+                            R.string.brave_profiles_storage_summary,
+                            profile.getProfileDir(),
+                            colorName));
+
+            pref.setOnPreferenceClickListener(p -> {
+                showProfileOptionsDialog(profile);
+                return true;
+            });
+
+            mProfilesCategory.addPreference(pref);
         }
 
-        if (mProfilesCategory != null) {
-            // Remove previous dynamically added profile items, keeping mAddProfilePref
-            mProfilesCategory.removeAll();
-            if (mAddProfilePref != null) {
-                mProfilesCategory.addPreference(mAddProfilePref);
-            }
-
-            List<BraveProfileInfo> profiles = manager.getProfiles();
-            for (BraveProfileInfo profile : profiles) {
-                ChromeBasePreference pref = new ChromeBasePreference(getContext());
-                pref.setKey("profile_item_" + profile.getId());
-                pref.setIcon(R.drawable.ic_profile_switcher);
-
-                String title = profile.getName();
-                if (profile.isCurrent()) {
-                    title += " (Current Window)";
-                }
-                pref.setTitle(title);
-
-                String colorName = (profile.getAvatarColorIndex() >= 0 && profile.getAvatarColorIndex() < COLOR_NAMES.length)
-                        ? COLOR_NAMES[profile.getAvatarColorIndex()]
-                        : "Color " + profile.getAvatarColorIndex();
-                pref.setSummary("Storage: " + profile.getProfileDir() + " • Theme: " + colorName);
-
-                pref.setOnPreferenceClickListener(p -> {
-                    showProfileOptionsDialog(profile);
-                    return true;
-                });
-
-                mProfilesCategory.addPreference(pref);
-            }
+        if (mAddProfilePref != null) {
+            mProfilesCategory.addPreference(mAddProfilePref);
         }
     }
 
@@ -120,11 +215,12 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         Context context = getContext();
         if (context == null) return;
 
+        String displayName = getLocalizedProfileName(profile);
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setTitle(profile.getName());
+        builder.setTitle(displayName);
 
         if (profile.isCurrent()) {
-            String[] options = new String[] {"Edit Profile Name & Color"};
+            String[] options = new String[] {getString(R.string.brave_profiles_option_edit)};
             builder.setItems(options, (dialog, which) -> {
                 if (which == 0) {
                     showEditProfileDialog(profile);
@@ -132,17 +228,22 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
             });
         } else {
             String[] options = new String[] {
-                "Switch to this Profile (Restart App)",
-                "Open in Split Screen / New Window (EMUI 10)",
-                "Edit Profile Name & Color",
-                "Delete Profile"
+                getString(R.string.brave_profiles_option_switch),
+                getString(R.string.brave_profiles_option_split),
+                getString(R.string.brave_profiles_option_edit),
+                getString(R.string.brave_profiles_option_delete)
             };
             builder.setItems(options, (dialog, which) -> {
                 if (which == 0) {
                     confirmSwitchProfile(profile);
                 } else if (which == 1) {
-                    BraveMultiProfileManager.getInstance().launchProfileInAdjacentWindow(context, profile);
-                    Toast.makeText(context, "Opening " + profile.getName() + " in adjacent window...", Toast.LENGTH_SHORT).show();
+                    BraveMultiProfileManager.getInstance()
+                            .launchProfileInAdjacentWindow(context, profile);
+                    Toast.makeText(
+                                    context,
+                                    getString(R.string.brave_profiles_opening_adjacent, displayName),
+                                    Toast.LENGTH_SHORT)
+                            .show();
                 } else if (which == 2) {
                     showEditProfileDialog(profile);
                 } else if (which == 3) {
@@ -151,70 +252,133 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
             });
         }
 
-        builder.setNegativeButton("Cancel", null);
+        builder.setNegativeButton(R.string.brave_profiles_cancel, null);
         builder.create().show();
     }
 
     private void confirmSwitchProfile(BraveProfileInfo profile) {
         Context context = getContext();
         if (context == null) return;
+        String displayName = getLocalizedProfileName(profile);
 
         new AlertDialog.Builder(context)
-                .setTitle("Switch to " + profile.getName() + "?")
-                .setMessage("Brave will restart in this window with the selected profile.")
-                .setPositiveButton("Switch & Restart", (dialog, which) -> {
+                .setTitle(getString(R.string.brave_profiles_switch_title, displayName))
+                .setMessage(R.string.brave_profiles_switch_message)
+                .setPositiveButton(R.string.brave_profiles_switch_confirm, (dialog, which) -> {
                     BraveMultiProfileManager.getInstance().setActiveProfile(profile.getId());
                     BraveRelaunchUtils.restart();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.brave_profiles_cancel, null)
                 .show();
     }
 
     private void confirmDeleteProfile(BraveProfileInfo profile) {
         Context context = getContext();
         if (context == null) return;
+        String displayName = getLocalizedProfileName(profile);
 
         new AlertDialog.Builder(context)
-                .setTitle("Delete " + profile.getName() + "?")
-                .setMessage("All browsing data, history, and cache for profile '" + profile.getName() + "' will be permanently deleted.")
-                .setPositiveButton("Delete", (dialog, which) -> {
-                    boolean success = BraveMultiProfileManager.getInstance().deleteProfile(profile.getId());
+                .setTitle(getString(R.string.brave_profiles_delete_title, displayName))
+                .setMessage(getString(R.string.brave_profiles_delete_message, displayName))
+                .setPositiveButton(R.string.brave_profiles_delete_confirm, (dialog, which) -> {
+                    boolean success =
+                            BraveMultiProfileManager.getInstance().deleteProfile(profile.getId());
                     if (success) {
-                        Toast.makeText(context, "Profile deleted", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(context, R.string.brave_profiles_deleted_toast, Toast.LENGTH_SHORT)
+                                .show();
                         refreshProfilesList();
                     } else {
-                        Toast.makeText(context, "Could not delete profile", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(
+                                        context,
+                                        R.string.brave_profiles_delete_failed_toast,
+                                        Toast.LENGTH_SHORT)
+                                .show();
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.brave_profiles_cancel, null)
                 .show();
+    }
+
+    private LinearLayout buildColorPickerRow(Context context, final int[] selectedColorIndex) {
+        float density = context.getResources().getDisplayMetrics().density;
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int topPad = (int) (8f * density);
+        row.setPadding(0, topPad, 0, topPad);
+
+        final View[] swatches = new View[BraveProfileInfo.AVATAR_COLORS.length];
+        Runnable updateSwatches = () -> {
+            for (int i = 0; i < swatches.length; i++) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.OVAL);
+                bg.setColor(BraveProfileInfo.AVATAR_COLORS[i]);
+                if (i == selectedColorIndex[0]) {
+                    bg.setStroke((int) (3.5f * density), Color.WHITE);
+                }
+                swatches[i].setBackground(bg);
+                swatches[i].setScaleX(i == selectedColorIndex[0] ? 1.15f : 1.0f);
+                swatches[i].setScaleY(i == selectedColorIndex[0] ? 1.15f : 1.0f);
+            }
+        };
+
+        int swatchSize = (int) (36f * density);
+        int margin = (int) (10f * density);
+        for (int i = 0; i < BraveProfileInfo.AVATAR_COLORS.length; i++) {
+            final int idx = i;
+            View swatch = new View(context);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(swatchSize, swatchSize);
+            lp.setMargins(0, 0, margin, 0);
+            swatch.setLayoutParams(lp);
+            swatch.setOnClickListener(v -> {
+                selectedColorIndex[0] = idx;
+                updateSwatches.run();
+            });
+            swatches[i] = swatch;
+            row.addView(swatch);
+        }
+        updateSwatches.run();
+        return row;
     }
 
     private void showEditProfileDialog(BraveProfileInfo profile) {
         Context context = getContext();
         if (context == null) return;
 
-        FrameLayout container = new FrameLayout(context);
-        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        float density = getResources().getDisplayMetrics().density;
+        int padding = (int) (20f * density);
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(padding, padding / 2, padding, padding / 2);
 
         final EditText input = new EditText(context);
-        input.setHint("Profile Name");
-        input.setText(profile.getName());
-        input.setSelection(profile.getName().length());
+        input.setHint(R.string.brave_profiles_name_hint);
+        String currentName = getLocalizedProfileName(profile);
+        input.setText(currentName);
+        input.setSelection(currentName.length());
         container.addView(input);
 
+        TextView colorLabel = new TextView(context);
+        colorLabel.setText(R.string.brave_profiles_color_label);
+        colorLabel.setPadding(0, (int) (12f * density), 0, (int) (4f * density));
+        container.addView(colorLabel);
+
+        final int[] selectedColor = new int[] {profile.getAvatarColorIndex()};
+        container.addView(buildColorPickerRow(context, selectedColor));
+
         new AlertDialog.Builder(context)
-                .setTitle("Edit Profile")
+                .setTitle(R.string.brave_profiles_edit_title)
                 .setView(container)
-                .setPositiveButton("Save", (dialog, which) -> {
+                .setPositiveButton(R.string.brave_profiles_save, (dialog, which) -> {
                     String newName = input.getText().toString().trim();
                     if (!TextUtils.isEmpty(newName)) {
-                        BraveMultiProfileManager.getInstance().updateProfile(profile.getId(), newName, profile.getAvatarColorIndex());
+                        BraveMultiProfileManager.getInstance()
+                                .updateProfile(profile.getId(), newName, selectedColor[0]);
                         refreshProfilesList();
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.brave_profiles_cancel, null)
                 .show();
     }
 
@@ -222,33 +386,57 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         Context context = getContext();
         if (context == null) return;
 
-        FrameLayout container = new FrameLayout(context);
-        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        float density = getResources().getDisplayMetrics().density;
+        int padding = (int) (20f * density);
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(padding, padding / 2, padding, padding / 2);
 
         final EditText input = new EditText(context);
-        input.setHint("e.g. Work, Trading, Stealth");
+        input.setHint(R.string.brave_profiles_create_hint);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         container.addView(input);
 
+        TextView colorLabel = new TextView(context);
+        colorLabel.setText(R.string.brave_profiles_color_label);
+        colorLabel.setPadding(0, (int) (12f * density), 0, (int) (4f * density));
+        container.addView(colorLabel);
+
+        int defaultColorIdx =
+                BraveMultiProfileManager.getInstance().getProfiles().size()
+                        % BraveProfileInfo.AVATAR_COLORS.length;
+        final int[] selectedColor = new int[] {defaultColorIdx};
+        container.addView(buildColorPickerRow(context, selectedColor));
+
         new AlertDialog.Builder(context)
-                .setTitle("Create New Profile")
+                .setTitle(R.string.brave_profiles_create_title)
                 .setView(container)
-                .setPositiveButton("Create", (dialog, which) -> {
+                .setPositiveButton(R.string.brave_profiles_create, (dialog, which) -> {
                     String name = input.getText().toString().trim();
                     if (TextUtils.isEmpty(name)) {
-                        name = "Profile " + (BraveMultiProfileManager.getInstance().getProfiles().size() + 1);
+                        name =
+                                getString(
+                                        R.string.brave_profiles_numbered_name,
+                                        BraveMultiProfileManager.getInstance().getProfiles().size()
+                                                + 1);
                     }
-                    int colorIdx = (BraveMultiProfileManager.getInstance().getProfiles().size()) % COLOR_NAMES.length;
-                    BraveProfileInfo created = BraveMultiProfileManager.getInstance().createProfile(name, colorIdx);
+                    BraveProfileInfo created =
+                            BraveMultiProfileManager.getInstance()
+                                    .createProfile(name, selectedColor[0]);
                     if (created != null) {
-                        Toast.makeText(context, "Profile '" + created.getName() + "' created", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(
+                                        context,
+                                        getString(R.string.brave_profiles_created_toast, created.getName()),
+                                        Toast.LENGTH_SHORT)
+                                .show();
                         refreshProfilesList();
                     } else {
-                        Toast.makeText(context, "Could not create profile: maximum limit reached", Toast.LENGTH_LONG).show();
+                        Toast.makeText(context, R.string.brave_profiles_limit_toast, Toast.LENGTH_LONG)
+                                .show();
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.brave_profiles_cancel, null)
                 .show();
     }
 

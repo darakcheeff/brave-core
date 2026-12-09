@@ -7,6 +7,10 @@ package org.chromium.chrome.browser.toolbar.top;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.view.View;
 import android.view.View.OnLongClickListener;
 
@@ -26,6 +30,8 @@ import org.chromium.chrome.browser.download.DownloadToolbarButtonState;
 import org.chromium.chrome.browser.fullscreen.FullscreenManager;
 import org.chromium.chrome.browser.layouts.LayoutStateProvider;
 import org.chromium.chrome.browser.omnibox.OmniboxStub;
+import org.chromium.chrome.browser.profiles.BraveMultiProfileManager;
+import org.chromium.chrome.browser.profiles.BraveProfileInfo;
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.chrome.browser.tab.Tab;
 import org.chromium.chrome.browser.tab.TabObscuringHandler;
@@ -264,6 +270,9 @@ public class BraveTopToolbarCoordinator extends TopToolbarCoordinator {
         mInTabSwitcherMode = inTabSwitcherMode;
 
         super.setTabSwitcherMode(inTabSwitcherMode);
+        if (inTabSwitcherMode) {
+            mControlContainer.post(this::applyProfileColorToTabSwitcher);
+        }
     }
 
     @Override
@@ -273,6 +282,57 @@ public class BraveTopToolbarCoordinator extends TopToolbarCoordinator {
         if (isToolbarPhone() && mInTabSwitcherMode) {
             // Make sure we have proper state at the end of the tab switcher transition.
             mControlContainer.setVisibility(View.VISIBLE);
+        }
+        if (mInTabSwitcherMode) {
+            applyProfileColorToTabSwitcher();
+        }
+    }
+
+    private void applyProfileColorToTabSwitcher() {
+        if (mControlContainer == null
+                || (mBraveToolbarLayout != null && mBraveToolbarLayout.isIncognito())) {
+            return;
+        }
+        try {
+            BraveProfileInfo active = BraveMultiProfileManager.getInstance().getActiveProfile();
+            if (active == null) {
+                return;
+            }
+            int profileColor = active.getAvatarColor();
+            View root = mControlContainer.getRootView();
+            if (root == null) {
+                return;
+            }
+            Context ctx = mControlContainer.getContext();
+            String pkg = ctx.getPackageName();
+            float density = ctx.getResources().getDisplayMetrics().density;
+            String[] candidateIds = new String[] {"hub_toolbar", "tab_switcher_toolbar"};
+            for (String idName : candidateIds) {
+                int resId = ctx.getResources().getIdentifier(idName, "id", pkg);
+                if (resId == 0) continue;
+                View hubToolbar = root.findViewById(resId);
+                if (hubToolbar != null) {
+                    int baseColor =
+                            (hubToolbar.getBackground() instanceof ColorDrawable)
+                                    ? ((ColorDrawable) hubToolbar.getBackground()).getColor()
+                                    : Color.TRANSPARENT;
+                    int tintedBg =
+                            baseColor != Color.TRANSPARENT
+                                    ? androidx.core.graphics.ColorUtils.blendARGB(
+                                            baseColor, profileColor, 0.22f)
+                                    : androidx.core.graphics.ColorUtils.setAlphaComponent(
+                                            profileColor, 40);
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setColor(tintedBg);
+                    GradientDrawable bottomLine = new GradientDrawable();
+                    bottomLine.setColor(profileColor);
+                    LayerDrawable layer = new LayerDrawable(new Drawable[] {bottomLine, bg});
+                    layer.setLayerInset(1, 0, 0, 0, (int) (3f * density));
+                    hubToolbar.setBackground(layer);
+                }
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if hub toolbar is not attached yet.
         }
     }
 }

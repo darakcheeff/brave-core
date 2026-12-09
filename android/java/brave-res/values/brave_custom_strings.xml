@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 The Brave Authors. All rights reserved.
+     This Source Code Form is subject to the terms of the Mozilla Public
+     License, v. 2.0. If a copy of the MPL was not distributed with this file,
+     You can obtain one at https://mozilla.org/MPL/2.0/. -->
+
+<resources>
+    <!-- Main Settings entries -->
+    <string name="brave_custom_profiles_title">Profiles</string>
+    <string name="brave_custom_profiles_summary">Manage isolated profiles and split-screen windows</string>
+    <string name="brave_custom_backup_title">Backup &amp; Restore</string>
+    <string name="brave_custom_backup_summary">Export and import encrypted .bravebak archives of profiles and data</string>
+    <string name="brave_custom_extensions_title">Extensions</string>
+    <string name="brave_custom_extensions_summary">Manage extensions and security controls</string>
+    <string name="brave_custom_mcp_title">AI Automation &amp; Stealth MCP</string>
+    <string name="brave_custom_mcp_summary">Native MCP server (127.0.0.1:8765) and stealth anti-detection for AI agents</string>
+    <string name="brave_custom_tor_title">Tor (.onion) Integration</string>
+    <string name="brave_custom_tor_summary">Embedded Tor daemon, onion routing, and bridge censorship circumvention</string>
+    <string name="brave_custom_menu_new_tor_tab">New Tor Tab</string>
+
+    <!-- Profiles screen -->
+    <string name="brave_profiles_add_title">Add New Profile</string>
+    <string name="brave_profiles_add_summary">Create an isolated profile with separate history, bookmarks, and cookies</string>
+    <string name="brave_profiles_multi_window_category">Split-Screen &amp; Multi-Window</string>
+    <string name="brave_profiles_multi_window_info">Each profile can run in an independent task window. Select Split Screen on any profile to run side-by-side without session conflicts.</string>
+    <string name="brave_profiles_current_badge">Active</string>
+    <string name="brave_profiles_storage_summary">Storage: %1$s • Color: %2$s</string>
+    <string name="brave_profiles_color_blue">Blue</string>
+    <string name="brave_profiles_color_purple">Purple</string>
+    <string name="brave_profiles_color_emerald">Emerald Green</string>
+    <string name="brave_profiles_color_orange">Orange</string>
+    <string name="brave_profiles_color_rose">Rose Red</string>
+    <string name="brave_profiles_option_edit">Edit Profile Name &amp; Color</string>
+    <string name="brave_profiles_option_switch">Switch to this Profile (Restart App)</string>
+    <string name="brave_profiles_option_split">Open in Split Screen / New Window</string>
+    <string name="brave_profiles_option_delete">Delete Profile</string>
+    <string name="brave_profiles_opening_adjacent">Opening %1$s in adjacent window…</string>
+    <string name="brave_profiles_switch_title">Switch to %1$s?</string>
+    <string name="brave_profiles_switch_message">Brave will restart in this window with the selected profile.</string>
+    <string name="brave_profiles_switch_confirm">Switch &amp; Restart</string>
+    <string name="brave_profiles_delete_title">Delete %1$s?</string>
+    <string name="brave_profiles_delete_message">All browsing data, history, and cache for profile \'%1$s\' will be permanently deleted.</string>
+    <string name="brave_profiles_delete_confirm">Delete</string>
+    <string name="brave_profiles_deleted_toast">Profile deleted</string>
+    <string name="brave_profiles_delete_failed_toast">Could not delete profile</string>
+    <string name="brave_profiles_edit_title">Edit Profile</string>
+    <string name="brave_profiles_create_title">Create New Profile</string>
+    <string name="brave_profiles_name_hint">Profile Name</string>
+    <string name="brave_profiles_create_hint">e.g. Work, Personal, Stealth</string>
+    <string name="brave_profiles_color_label">Profile Color</string>
+    <string name="brave_profiles_save">Save</string>
+    <string name="brave_profiles_create">Create</string>
+    <string name="brave_profiles_cancel">Cancel</string>
+    <string name="brave_profiles_created_toast">Profile \'%1$s\' created</string>
+    <string name="brave_profiles_limit_toast">Could not create profile: maximum limit reached</string>
+    <string name="brave_profiles_default_name">Personal</string>
+    <string name="brave_profiles_numbered_name">Profile %1$d</string>
+</resources>

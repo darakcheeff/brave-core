@@ -7,36 +7,24 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
-        android:key="active_profile_category"
-        android:title="Active Profile">
-
-        <org.chromium.components.browser_ui.settings.ChromeBasePreference
-            android:key="pref_active_profile_info"
-            android:icon="@drawable/ic_profile_switcher"
-            android:title="Personal"
-            android:summary="Storage: Default" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
         android:key="profiles_list_category"
-        android:title="Profiles">
+        android:title="@string/brave_custom_profiles_title">
 
         <org.chromium.components.browser_ui.settings.ChromeBasePreference
             android:key="pref_add_profile"
-            android:title="Add New Profile"
-            android:summary="Create an isolated profile with separate history, bookmarks, and cookies" />
+            android:title="@string/brave_profiles_add_title"
+            android:summary="@string/brave_profiles_add_summary" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
         android:key="multi_window_category"
-        android:title="Split-Screen &amp; Multi-Window (Android 10 EMUI)">
+        android:title="@string/brave_profiles_multi_window_category">
 
         <org.chromium.components.browser_ui.settings.ChromeBasePreference
             android:key="pref_multi_window_info"
             android:selectable="false"
-            android:summary="On Huawei Android 10 EMUI, each profile can run in an independent task window. Select 'Split Screen' on any profile to run side-by-side without session conflicts." />
+            android:summary="@string/brave_profiles_multi_window_info" />
 
     </PreferenceCategory>
 

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 The Brave Authors. All rights reserved.
+     This Source Code Form is subject to the terms of the Mozilla Public
+     License, v. 2.0. If a copy of the MPL was not distributed with this file,
+     You can obtain one at https://mozilla.org/MPL/2.0/. -->
+
+<resources>
+    <!-- Main Settings entries -->
+    <string name="brave_custom_profiles_title">Профили</string>
+    <string name="brave_custom_profiles_summary">Управление изолированными профилями и окнами</string>
+    <string name="brave_custom_backup_title">Резервное копирование</string>
+    <string name="brave_custom_backup_summary">Экспорт и импорт зашифрованных архивов .bravebak с профилями и данными</string>
+    <string name="brave_custom_extensions_title">Расширения</string>
+    <string name="brave_custom_extensions_summary">Управление расширениями и автообновлением</string>
+    <string name="brave_custom_mcp_title">ИИ-автоматизация и Stealth MCP</string>
+    <string name="brave_custom_mcp_summary">Локальный MCP-сервер (127.0.0.1:8765) и скрытый режим для ИИ-агентов</string>
+    <string name="brave_custom_tor_title">Интеграция Tor (.onion)</string>
+    <string name="brave_custom_tor_summary">Встроенный демон Tor, маршрутизация .onion и мосты</string>
+    <string name="brave_custom_menu_new_tor_tab">Новая вкладка Tor</string>
+
+    <!-- Profiles screen -->
+    <string name="brave_profiles_add_title">Добавить профиль</string>
+    <string name="brave_profiles_add_summary">Создать изолированный профиль с отдельной историей, закладками и cookies</string>
+    <string name="brave_profiles_multi_window_category">Разделённый экран и многооконность</string>
+    <string name="brave_profiles_multi_window_info">Каждый профиль может работать в отдельном окне. Выберите «Открыть в разделённом экране» для параллельной работы без пересечения сессий.</string>
+    <string name="brave_profiles_current_badge">Активен</string>
+    <string name="brave_profiles_storage_summary">Хранилище: %1$s • Цвет: %2$s</string>
+    <string name="brave_profiles_color_blue">Синий</string>
+    <string name="brave_profiles_color_purple">Фиолетовый</string>
+    <string name="brave_profiles_color_emerald">Изумрудный</string>
+    <string name="brave_profiles_color_orange">Оранжевый</string>
+    <string name="brave_profiles_color_rose">Розовый</string>
+    <string name="brave_profiles_option_edit">Изменить имя и цвет</string>
+    <string name="brave_profiles_option_switch">Переключиться на этот профиль (перезапуск)</string>
+    <string name="brave_profiles_option_split">Открыть в разделённом экране / новом окне</string>
+    <string name="brave_profiles_option_delete">Удалить профиль</string>
+    <string name="brave_profiles_opening_adjacent">Открытие «%1$s» в соседнем окне…</string>
+    <string name="brave_profiles_switch_title">Переключиться на «%1$s»?</string>
+    <string name="brave_profiles_switch_message">Brave перезапустится в этом окне с выбранным профилем.</string>
+    <string name="brave_profiles_switch_confirm">Переключить и перезапустить</string>
+    <string name="brave_profiles_delete_title">Удалить «%1$s»?</string>
+    <string name="brave_profiles_delete_message">Все данные, история и кэш профиля «%1$s» будут безвозвратно удалены.</string>
+    <string name="brave_profiles_delete_confirm">Удалить</string>
+    <string name="brave_profiles_deleted_toast">Профиль удалён</string>
+    <string name="brave_profiles_delete_failed_toast">Не удалось удалить профиль</string>
+    <string name="brave_profiles_edit_title">Редактировать профиль</string>
+    <string name="brave_profiles_create_title">Новый профиль</string>
+    <string name="brave_profiles_name_hint">Имя профиля</string>
+    <string name="brave_profiles_create_hint">например: Работа, Личный, Тест</string>
+    <string name="brave_profiles_color_label">Цвет профиля</string>
+    <string name="brave_profiles_save">Сохранить</string>
+    <string name="brave_profiles_create">Создать</string>
+    <string name="brave_profiles_cancel">Отмена</string>
+    <string name="brave_profiles_created_toast">Профиль «%1$s» создан</string>
+    <string name="brave_profiles_limit_toast">Не удалось создать профиль: достигнут лимит</string>
+    <string name="brave_profiles_default_name">Личный</string>
+    <string name="brave_profiles_numbered_name">Профиль %1$d</string>
+</resources>

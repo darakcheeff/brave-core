@@ -15,12 +15,16 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Point;
+import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.Display;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,6 +32,8 @@ import android.view.ViewStub;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -54,6 +60,8 @@ import org.chromium.chrome.browser.ntp_background_images.util.NTPImageUtil;
 import org.chromium.chrome.browser.onboarding.OnboardingPrefManager;
 import org.chromium.chrome.browser.preferences.BravePref;
 import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
+import org.chromium.chrome.browser.profiles.BraveMultiProfileManager;
+import org.chromium.chrome.browser.profiles.BraveProfileInfo;
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.chrome.browser.profiles.ProfileManager;
 import org.chromium.chrome.browser.settings.BackgroundImagesPreferences;
@@ -94,6 +102,7 @@ public class BraveNewTabPageLayout extends NewTabPageLayout implements OnBraveNt
     }
 
     private @Nullable ViewGroup mMvTilesContainerLayout;
+    private @Nullable TextView mProfileBadgeView;
 
     // Own members.
     private WindowAndroid mWindowAndroid;
@@ -215,9 +224,66 @@ public class BraveNewTabPageLayout extends NewTabPageLayout implements OnBraveNt
                     .registerOnSharedPreferenceChangeListener(mPreferenceListener);
         }
         setNtpViews();
+        updateProfileBadge();
 
         // Show recent tabs dialog for variants B, C, and D if NTP was shown after inactivity
         maybeShowRecentTabsDialog();
+    }
+
+    private void updateProfileBadge() {
+        try {
+            BraveProfileInfo active = BraveMultiProfileManager.getInstance().getActiveProfile();
+            if (active == null) {
+                return;
+            }
+            Context context = getContext();
+            float density = context.getResources().getDisplayMetrics().density;
+            int profileColor = active.getAvatarColor();
+            String displayName = active.getName();
+            if (active.isDefault() && "Personal".equals(displayName)) {
+                displayName = context.getString(R.string.brave_profiles_default_name);
+            }
+
+            if (mProfileBadgeView == null) {
+                TextView badge = new TextView(context);
+                badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                badge.setTypeface(Typeface.DEFAULT_BOLD);
+                badge.setGravity(Gravity.CENTER_VERTICAL);
+                int hPad = (int) (12f * density);
+                int vPad = (int) (4f * density);
+                badge.setPadding(hPad, vPad, hPad, vPad);
+                badge.setOnClickListener(
+                        v -> {
+                            if (mActivity instanceof BraveActivity) {
+                                ((BraveActivity) mActivity).openBraveProfilesSettings();
+                            }
+                        });
+                LinearLayout.LayoutParams lp =
+                        new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.gravity = Gravity.CENTER_HORIZONTAL;
+                lp.topMargin = (int) (8f * density);
+                lp.bottomMargin = (int) (4f * density);
+                badge.setLayoutParams(lp);
+                addView(badge, 0);
+                mProfileBadgeView = badge;
+            }
+
+            mProfileBadgeView.setText("\u25CF  " + displayName);
+            mProfileBadgeView.setTextColor(profileColor);
+
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(16f * density);
+            bg.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(profileColor, 34));
+            bg.setStroke(
+                    (int) (1.5f * density),
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(profileColor, 190));
+            mProfileBadgeView.setBackground(bg);
+        } catch (Exception ignored) {
+            // Safe fallback if profile manager is not ready.
+        }
     }
 
     private void setNtpViews() {

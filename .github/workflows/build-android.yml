@@ -659,9 +659,56 @@ jobs:
           if [ -n "$APK_PATH" ] && [ -f "$APK_PATH" ]; then
             DEST="Brave-${{ inputs.target_cpu }}-${{ inputs.build_type }}.apk"
             cp "$APK_PATH" "$DEST"
+            ORIG_SIZE=$(stat -c%s "$DEST")
+            echo "Found compiled APK: $APK_PATH -> $DEST ($((ORIG_SIZE / 1048576)) MB)"
+
+            # Since extractNativeLibs="true" is required for libtor.so, compressing native .so
+            # libraries inside the APK (DEFLATE level 9) safely reduces APK size by ~120-150 MB
+            # while keeping resources.arsc uncompressed (Android 11+ requirement) and preserving
+            # the exact same Chromium debug signing key.
+            KEYSTORE=$(find "$GITHUB_WORKSPACE/src/build/android" -name "chromium-debug.keystore" 2>/dev/null | head -n 1)
+            ZIPALIGN=$(find "$GITHUB_WORKSPACE/src/third_party/android_sdk" -name "zipalign" 2>/dev/null | sort -V | tail -n 1)
+            APKSIGNER=$(find "$GITHUB_WORKSPACE/src/third_party/android_sdk" -name "apksigner" 2>/dev/null | sort -V | tail -n 1)
+            if [ -n "$KEYSTORE" ] && [ -n "$ZIPALIGN" ] && [ -n "$APKSIGNER" ]; then
+              echo "Compressing native .so libraries in APK and re-signing with $KEYSTORE..."
+              python3 -c 'import textwrap; exec(textwrap.dedent("""
+                import sys, zipfile
+                src, dst = sys.argv[1], sys.argv[2]
+                with zipfile.ZipFile(src, "r") as zin, zipfile.ZipFile(dst, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zout:
+                    for item in zin.infolist():
+                        if item.filename.startswith("META-INF/"):
+                            continue
+                        data = zin.read(item.filename)
+                        zi = zipfile.ZipInfo(item.filename, date_time=item.date_time)
+                        zi.external_attr = item.external_attr
+                        if item.filename == "resources.arsc":
+                            zi.compress_type = zipfile.ZIP_STORED
+                        elif item.filename.endswith(".so"):
+                            zi.compress_type = zipfile.ZIP_DEFLATED
+                        else:
+                            zi.compress_type = item.compress_type
+                        zout.writestr(zi, data)
+              """))' "$DEST" "${DEST}.repacked" && \
+              "$ZIPALIGN" -f -p 4 "${DEST}.repacked" "${DEST}.aligned" && \
+              "$APKSIGNER" sign \
+                --ks "$KEYSTORE" \
+                --ks-key-alias chromiumdebugkey \
+                --ks-pass pass:android \
+                --key-pass pass:android \
+                --out "${DEST}.signed" \
+                "${DEST}.aligned" && \
+              "$APKSIGNER" verify "${DEST}.signed" && \
+              mv "${DEST}.signed" "$DEST" && \
+              NEW_SIZE=$(stat -c%s "$DEST") && \
+              echo "APK compressed & re-signed successfully: $((ORIG_SIZE / 1048576)) MB -> $((NEW_SIZE / 1048576)) MB" || \
+              echo "WARN: APK compression fallback - keeping original APK."
+              rm -f "${DEST}.repacked" "${DEST}.aligned" "${DEST}.signed" "${DEST}.signed.idsig"
+            else
+              echo "WARN: keystore/zipalign/apksigner not found; keeping original APK size."
+            fi
+
             echo "apk_exists=true" >> $GITHUB_OUTPUT
             echo "apk_file=$DEST" >> $GITHUB_OUTPUT
-            echo "Found compiled APK: $APK_PATH -> $DEST"
           else
             echo "apk_exists=false" >> $GITHUB_OUTPUT
             echo "Compilation not completed yet."

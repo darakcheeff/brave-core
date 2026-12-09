@@ -17,6 +17,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
+import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
@@ -70,6 +71,8 @@ import org.chromium.chrome.browser.playlist.PlaylistServiceObserverImpl.Playlist
 import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
 import org.chromium.chrome.browser.preferences.website.BraveShieldsContentSettings;
 import org.chromium.chrome.browser.preferences.website.BraveShieldsContentSettingsObserver;
+import org.chromium.chrome.browser.profiles.BraveMultiProfileManager;
+import org.chromium.chrome.browser.profiles.BraveProfileInfo;
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.chrome.browser.shields.BraveShieldsMenuObserver;
 import org.chromium.chrome.browser.shields.BraveShieldsUtils;
@@ -998,6 +1001,35 @@ public abstract class BraveToolbarLayoutImpl extends ToolbarLayout
         if (mYouTubePipLayout != null) {
             mYouTubePipLayout.getBackground().setColorFilter(color, PorterDuff.Mode.SRC_IN);
         }
+        applyProfileColorToLocationBar();
+    }
+
+    private void applyProfileColorToLocationBar() {
+        if (isIncognito() || isCustomTab()) {
+            return;
+        }
+        try {
+            BraveProfileInfo active = BraveMultiProfileManager.getInstance().getActiveProfile();
+            if (active == null) {
+                return;
+            }
+            int profileColor = active.getAvatarColor();
+            View locationBar = findViewById(R.id.location_bar);
+            if (locationBar != null) {
+                float density = getResources().getDisplayMetrics().density;
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(24f * density);
+                bg.setColor(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(profileColor, 34));
+                bg.setStroke(
+                        (int) (1.5f * density),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(profileColor, 175));
+                locationBar.setBackground(bg);
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if profile manager is not ready yet.
+        }
     }
 
     /**
@@ -1069,12 +1101,14 @@ public abstract class BraveToolbarLayoutImpl extends ToolbarLayout
         if (BraveReflectionUtil.equalTypes(this.getClass(), ToolbarPhone.class)
                 && !isIncognito()
                 && UrlUtilities.isNtpUrl(getToolbarDataProvider().getCurrentGurl())) {
+            applyProfileColorToLocationBar();
             return;
         }
         final int textBoxColor =
                 ThemeUtils.getTextBoxColorForToolbarBackgroundInNonNativePage(
                         getContext(), color, isIncognito(), isCustomTab());
         updateModernLocationBarColorImpl(textBoxColor);
+        applyProfileColorToLocationBar();
     }
 
     public void onBottomControlsVisibilityChanged(boolean isVisible) {

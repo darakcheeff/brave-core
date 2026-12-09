@@ -544,7 +544,9 @@ public class BraveTabbedAppMenuPropertiesDelegate extends TabbedAppMenuPropertie
                                         mAppMenuItemTheme,
                                         R.id.brave_tor_tab_menu_id,
                                         isMenuIconAtStart())
-                                .with(AppMenuItemProperties.TITLE, "New Tor Tab")
+                                .with(
+                                        AppMenuItemProperties.TITLE,
+                                        mContext.getString(R.string.brave_custom_menu_new_tor_tab))
                                 .with(
                                         AppMenuItemProperties.ICON,
                                         AppCompatResources.getDrawable(
@@ -1007,7 +1009,9 @@ public class BraveTabbedAppMenuPropertiesDelegate extends TabbedAppMenuPropertie
                                         mAppMenuItemTheme,
                                         R.id.brave_tor_tab_menu_id,
                                         isMenuIconAtStart())
-                                .with(AppMenuItemProperties.TITLE, "New Tor Tab")
+                                .with(
+                                        AppMenuItemProperties.TITLE,
+                                        mContext.getString(R.string.brave_custom_menu_new_tor_tab))
                                 .with(
                                         AppMenuItemProperties.ICON,
                                         AppCompatResources.getDrawable(
@@ -1177,7 +1181,7 @@ public class BraveTabbedAppMenuPropertiesDelegate extends TabbedAppMenuPropertie
                         mContext,
                         mAppMenuItemTheme,
                         R.id.brave_profiles_id,
-                        R.string.brave_profiles_title,
+                        R.string.brave_custom_profiles_title,
                         shouldShowIconBeforeItem() ? R.drawable.ic_profile_switcher : 0,
                         isMenuIconAtStart()));
     }
