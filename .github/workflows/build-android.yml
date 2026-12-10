@@ -676,8 +676,8 @@ jobs:
               "$APKSIGNER" sign \
                 --ks "$KEYSTORE" \
                 --ks-key-alias chromiumdebugkey \
-                --ks-pass pass:android \
-                --key-pass pass:android \
+                --ks-pass pass:chromium \
+                --key-pass pass:chromium \
                 --out "${DEST}.signed" \
                 "${DEST}.aligned" && \
               "$APKSIGNER" verify "${DEST}.signed" && \
