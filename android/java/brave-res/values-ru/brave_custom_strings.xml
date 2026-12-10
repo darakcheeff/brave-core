@@ -55,4 +55,21 @@
     <string name="brave_profiles_limit_toast">Не удалось создать профиль: достигнут лимит</string>
     <string name="brave_profiles_default_name">Личный</string>
     <string name="brave_profiles_numbered_name">Профиль %1$d</string>
+
+    <!-- User-Agent presets -->
+    <string name="brave_profiles_ua_label">User-Agent и Sec-CH-UA</string>
+    <string name="brave_profiles_ua_custom_hint">Mozilla/5.0 ...</string>
+    <string name="brave_ua_preset_default">По умолчанию (Google Chrome)</string>
+    <string name="brave_ua_preset_chrome_windows">Chrome — Windows 10/11 (x64)</string>
+    <string name="brave_ua_preset_chrome_macos">Chrome — macOS</string>
+    <string name="brave_ua_preset_chrome_linux">Chrome — Linux (x64)</string>
+    <string name="brave_ua_preset_chrome_android">Chrome — Android (Мобильный)</string>
+    <string name="brave_ua_preset_edge_windows">Microsoft Edge — Windows (x64)</string>
+    <string name="brave_ua_preset_yandex_windows">Яндекс Браузер — Windows (x64)</string>
+    <string name="brave_ua_preset_yandex_android">Яндекс Браузер — Android</string>
+    <string name="brave_ua_preset_samsung_android">Samsung Internet — Android</string>
+    <string name="brave_ua_preset_firefox_windows">Firefox — Windows (без Sec-CH-UA)</string>
+    <string name="brave_ua_preset_safari_macos">Safari — macOS (без Sec-CH-UA)</string>
+    <string name="brave_ua_preset_safari_ios">Safari — iPhone iOS (без Sec-CH-UA)</string>
+    <string name="brave_ua_preset_custom">Свой User-Agent</string>
 </resources>

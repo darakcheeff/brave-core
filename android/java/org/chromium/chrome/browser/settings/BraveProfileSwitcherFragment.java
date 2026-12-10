@@ -17,8 +17,11 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -40,6 +43,8 @@ import org.chromium.chrome.browser.profiles.BraveMultiProfileManager;
 import org.chromium.chrome.browser.profiles.BraveProfileInfo;
 import org.chromium.components.browser_ui.settings.ChromeBasePreference;
 import org.chromium.components.browser_ui.settings.SettingsUtils;
+import org.chromium.components.prefs.PrefService;
+import org.chromium.components.user_prefs.UserPrefs;
 
 import java.util.List;
 
@@ -64,6 +69,41 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         R.string.brave_profiles_color_emerald,
         R.string.brave_profiles_color_orange,
         R.string.brave_profiles_color_rose
+    };
+
+    private static final String PREF_UA_PRESET = "brave.profile.user_agent_preset";
+    private static final String PREF_UA_CUSTOM = "brave.profile.user_agent_custom";
+
+    private static final String[] UA_PRESET_KEYS = new String[] {
+        "default",
+        "chrome_windows",
+        "chrome_macos",
+        "chrome_linux",
+        "chrome_android",
+        "edge_windows",
+        "yandex_windows",
+        "yandex_android",
+        "samsung_android",
+        "firefox_windows",
+        "safari_macos",
+        "safari_ios",
+        "custom"
+    };
+
+    private static final int[] UA_PRESET_LABELS = new int[] {
+        R.string.brave_ua_preset_default,
+        R.string.brave_ua_preset_chrome_windows,
+        R.string.brave_ua_preset_chrome_macos,
+        R.string.brave_ua_preset_chrome_linux,
+        R.string.brave_ua_preset_chrome_android,
+        R.string.brave_ua_preset_edge_windows,
+        R.string.brave_ua_preset_yandex_windows,
+        R.string.brave_ua_preset_yandex_android,
+        R.string.brave_ua_preset_samsung_android,
+        R.string.brave_ua_preset_firefox_windows,
+        R.string.brave_ua_preset_safari_macos,
+        R.string.brave_ua_preset_safari_ios,
+        R.string.brave_ua_preset_custom
     };
 
     /**
@@ -367,6 +407,56 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         final int[] selectedColor = new int[] {profile.getAvatarColorIndex()};
         container.addView(buildColorPickerRow(context, selectedColor));
 
+        final Spinner[] uaSpinnerRef = new Spinner[1];
+        final EditText[] uaCustomInputRef = new EditText[1];
+        if (profile.isCurrent() && getProfile() != null) {
+            PrefService prefs = UserPrefs.get(getProfile());
+            String curPreset = prefs.getString(PREF_UA_PRESET);
+            String curCustom = prefs.getString(PREF_UA_CUSTOM);
+
+            TextView uaLabel = new TextView(context);
+            uaLabel.setText(R.string.brave_profiles_ua_label);
+            uaLabel.setPadding(0, (int) (12f * density), 0, (int) (4f * density));
+            container.addView(uaLabel);
+
+            String[] labels = new String[UA_PRESET_LABELS.length];
+            int selIdx = 0;
+            for (int i = 0; i < UA_PRESET_LABELS.length; i++) {
+                labels[i] = getString(UA_PRESET_LABELS[i]);
+                if (UA_PRESET_KEYS[i].equals(curPreset)) {
+                    selIdx = i;
+                }
+            }
+            Spinner uaSpinner = new Spinner(context);
+            ArrayAdapter<String> adapter =
+                    new ArrayAdapter<>(context, android.R.layout.simple_spinner_item, labels);
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            uaSpinner.setAdapter(adapter);
+            uaSpinner.setSelection(selIdx);
+            container.addView(uaSpinner);
+            uaSpinnerRef[0] = uaSpinner;
+
+            EditText customUaInput = new EditText(context);
+            customUaInput.setHint(R.string.brave_profiles_ua_custom_hint);
+            customUaInput.setText(curCustom);
+            customUaInput.setVisibility("custom".equals(curPreset) ? View.VISIBLE : View.GONE);
+            container.addView(customUaInput);
+            uaCustomInputRef[0] = customUaInput;
+
+            uaSpinner.setOnItemSelectedListener(
+                    new AdapterView.OnItemSelectedListener() {
+                        @Override
+                        public void onItemSelected(
+                                AdapterView<?> parent, View view, int position, long id) {
+                            boolean isCustom = "custom".equals(UA_PRESET_KEYS[position]);
+                            customUaInput.setVisibility(isCustom ? View.VISIBLE : View.GONE);
+                        }
+
+                        @Override
+                        public void onNothingSelected(AdapterView<?> parent) {}
+                    });
+        }
+
         new AlertDialog.Builder(context)
                 .setTitle(R.string.brave_profiles_edit_title)
                 .setView(container)
@@ -375,8 +465,22 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
                     if (!TextUtils.isEmpty(newName)) {
                         BraveMultiProfileManager.getInstance()
                                 .updateProfile(profile.getId(), newName, selectedColor[0]);
-                        refreshProfilesList();
                     }
+                    if (profile.isCurrent() && getProfile() != null && uaSpinnerRef[0] != null) {
+                        int pos = uaSpinnerRef[0].getSelectedItemPosition();
+                        String presetKey =
+                                (pos >= 0 && pos < UA_PRESET_KEYS.length)
+                                        ? UA_PRESET_KEYS[pos]
+                                        : "default";
+                        PrefService prefs = UserPrefs.get(getProfile());
+                        prefs.setString(PREF_UA_PRESET, presetKey);
+                        if (uaCustomInputRef[0] != null) {
+                            prefs.setString(
+                                    PREF_UA_CUSTOM,
+                                    uaCustomInputRef[0].getText().toString().trim());
+                        }
+                    }
+                    refreshProfilesList();
                 })
                 .setNegativeButton(R.string.brave_profiles_cancel, null)
                 .show();

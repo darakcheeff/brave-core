@@ -55,4 +55,21 @@
     <string name="brave_profiles_limit_toast">Could not create profile: maximum limit reached</string>
     <string name="brave_profiles_default_name">Personal</string>
     <string name="brave_profiles_numbered_name">Profile %1$d</string>
+
+    <!-- User-Agent presets -->
+    <string name="brave_profiles_ua_label">User-Agent &amp; Sec-CH-UA</string>
+    <string name="brave_profiles_ua_custom_hint">Mozilla/5.0 ...</string>
+    <string name="brave_ua_preset_default">Default (Google Chrome)</string>
+    <string name="brave_ua_preset_chrome_windows">Chrome — Windows 10/11 (x64)</string>
+    <string name="brave_ua_preset_chrome_macos">Chrome — macOS</string>
+    <string name="brave_ua_preset_chrome_linux">Chrome — Linux (x64)</string>
+    <string name="brave_ua_preset_chrome_android">Chrome — Android (Mobile)</string>
+    <string name="brave_ua_preset_edge_windows">Microsoft Edge — Windows (x64)</string>
+    <string name="brave_ua_preset_yandex_windows">Yandex Browser — Windows (x64)</string>
+    <string name="brave_ua_preset_yandex_android">Yandex Browser — Android</string>
+    <string name="brave_ua_preset_samsung_android">Samsung Internet — Android</string>
+    <string name="brave_ua_preset_firefox_windows">Firefox — Windows (no Sec-CH-UA)</string>
+    <string name="brave_ua_preset_safari_macos">Safari — macOS (no Sec-CH-UA)</string>
+    <string name="brave_ua_preset_safari_ios">Safari — iPhone iOS (no Sec-CH-UA)</string>
+    <string name="brave_ua_preset_custom">Custom User-Agent</string>
 </resources>
