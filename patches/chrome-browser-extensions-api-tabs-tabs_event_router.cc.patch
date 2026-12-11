@@ -1,0 +1,85 @@
+diff --git a/chrome/browser/extensions/api/tabs/tabs_event_router.cc b/chrome/browser/extensions/api/tabs/tabs_event_router.cc
+--- a/chrome/browser/extensions/api/tabs/tabs_event_router.cc
++++ b/chrome/browser/extensions/api/tabs/tabs_event_router.cc
+@@ -411,7 +411,9 @@
+   for (size_t i = static_cast<size_t>(std::max(first_index, 0));
+        i < tabs.size(); ++i) {
+     content::WebContents* web_contents = tabs[i]->GetContents();
+-    CHECK(web_contents);
++    if (!web_contents) {
++      continue;
++    }
+     TabEntry* tab_entry = GetTabEntry(*web_contents);
+     if (!tab_entry) {
+       // We're not yet tracking this tab; this can happen when this is called
+@@ -427,7 +429,9 @@
+                                  tabs::TabInterface* tab,
+                                  int index) {
+   content::WebContents* contents = tab->GetContents();
+-  CHECK(contents);
++  if (!contents) {
++    return;
++  }
+ 
+   // Adding a tab shifts the tabs after it by one; the tabs before it keep
+   // their indices.
+@@ -481,7 +485,9 @@
+ void TabsEventRouter::OnActiveTabChanged(TabListInterface& tab_list,
+                                          tabs::TabInterface* tab) {
+   content::WebContents* tab_contents = tab->GetContents();
+-  CHECK(tab_contents);
++  if (!tab_contents) {
++    return;
++  }
+ 
+   auto args = base::MakeRefCounted<EventArgs>();
+   int tab_id = ExtensionTabUtil::GetTabId(tab_contents);
+@@ -517,7 +523,9 @@
+                                    tabs::TabInterface* tab,
+                                    TabRemovedReason removed_reason) {
+   content::WebContents* web_contents = tab->GetContents();
+-  CHECK(web_contents);
++  if (!web_contents) {
++    return;
++  }
+ 
+   // Removing a tab shifts the tabs after it down by one; the tabs before it
+   // keep their indices. The removed tab is already gone from `tab_list`, so
+@@ -544,9 +552,13 @@
+                                  tabs::TabInterface* tab,
+                                  int from_index,
+                                  int to_index) {
+-  CHECK(tab);
++  if (!tab) {
++    return;
++  }
+   content::WebContents* web_contents = tab->GetContents();
+-  CHECK(web_contents);
++  if (!web_contents) {
++    return;
++  }
+ 
+   // Moving a tab shifts every tab between its old and new positions; the
+   // tabs before both keep their indices.
+@@ -584,7 +596,9 @@
+ 
+   for (tabs::TabInterface* tab : highlighted_tabs) {
+     content::WebContents* web_contents = tab->GetContents();
+-    CHECK(web_contents);
++    if (!web_contents) {
++      continue;
++    }
+ 
+     // All the tabs should be in the same window, so just grab the window ID and
+     // browser context from the first.
+@@ -597,7 +611,9 @@
+     int tab_id = ExtensionTabUtil::GetTabId(web_contents);
+     highlight_info.tab_ids.push_back(tab_id);
+   }
+-  CHECK(profile);
++  if (!profile) {
++    return;
++  }
+ 
+   auto args = base::MakeRefCounted<EventArgs>(
+       api::tabs::OnHighlighted::Create(highlight_info));
