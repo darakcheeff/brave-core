@@ -1,7 +1,59 @@
 diff --git a/chrome/browser/extensions/api/tabs/tabs_event_router.cc b/chrome/browser/extensions/api/tabs/tabs_event_router.cc
 --- a/chrome/browser/extensions/api/tabs/tabs_event_router.cc
 +++ b/chrome/browser/extensions/api/tabs/tabs_event_router.cc
-@@ -411,7 +411,9 @@
+@@ -254,18 +254,26 @@
+ void TabsEventRouter::RegisterForTabNotifications(
+     content::WebContents& web_contents,
+     int tab_index) {
+-  favicon_scoped_observations_.AddObservation(
+-      favicon::ContentFaviconDriver::FromWebContents(&web_contents));
++  if (auto* favicon_driver =
++          favicon::ContentFaviconDriver::FromWebContents(&web_contents);
++      favicon_driver &&
++      !favicon_scoped_observations_.IsObservingSource(favicon_driver)) {
++    favicon_scoped_observations_.AddObservation(favicon_driver);
++  }
+ 
+   // Some pages on Android (like the NTP) may not have a zoom controller.
+   if (auto* zoom_controller =
+-          zoom::ZoomController::FromWebContents(&web_contents)) {
++          zoom::ZoomController::FromWebContents(&web_contents);
++      zoom_controller &&
++      !zoom_scoped_observations_.IsObservingSource(zoom_controller)) {
+     zoom_scoped_observations_.AddObservation(zoom_controller);
+   }
+ 
+   int tab_id = ExtensionTabUtil::GetTabId(&web_contents);
+-  CHECK(tab_entries_.find(tab_id) == tab_entries_.end(),
+-        base::NotFatalUntil::M161);
++  if (auto it = tab_entries_.find(tab_id); it != tab_entries_.end()) {
++    it->second->set_last_known_index(tab_index);
++    return;
++  }
+   auto tab_entry = std::make_unique<TabEntry>(*this, web_contents);
+   tab_entry->set_last_known_index(tab_index);
+   tab_entries_[tab_id] = std::move(tab_entry);
+@@ -282,16 +290,13 @@
+   }
+   auto* favicon_driver =
+       favicon::ContentFaviconDriver::FromWebContents(&web_contents);
+-  bool is_observing_favicon_driver =
+-      favicon_scoped_observations_.IsObservingSource(favicon_driver);
+-  CHECK(is_observing_favicon_driver || !expect_registered);
+-  if (is_observing_favicon_driver) {
++  if (favicon_driver &&
++      favicon_scoped_observations_.IsObservingSource(favicon_driver)) {
+     favicon_scoped_observations_.RemoveObservation(favicon_driver);
+   }
+ 
+   int tab_id = ExtensionTabUtil::GetTabId(&web_contents);
+-  int removed_count = tab_entries_.erase(tab_id);
+-  CHECK(removed_count > 0 || !expect_registered, base::NotFatalUntil::M161);
++  tab_entries_.erase(tab_id);
+ }
+ 
+ TabsEventRouter::TabEntry* TabsEventRouter::GetTabEntry(
+@@ -411,7 +416,9 @@
    for (size_t i = static_cast<size_t>(std::max(first_index, 0));
         i < tabs.size(); ++i) {
      content::WebContents* web_contents = tabs[i]->GetContents();
@@ -12,7 +64,7 @@ diff --git a/chrome/browser/extensions/api/tabs/tabs_event_router.cc b/chrome/br
      TabEntry* tab_entry = GetTabEntry(*web_contents);
      if (!tab_entry) {
        // We're not yet tracking this tab; this can happen when this is called
-@@ -427,7 +429,9 @@
+@@ -427,7 +434,9 @@
                                   tabs::TabInterface* tab,
                                   int index) {
    content::WebContents* contents = tab->GetContents();
@@ -23,7 +75,7 @@ diff --git a/chrome/browser/extensions/api/tabs/tabs_event_router.cc b/chrome/br
  
    // Adding a tab shifts the tabs after it by one; the tabs before it keep
    // their indices.
-@@ -481,7 +485,9 @@
+@@ -481,7 +490,9 @@
  void TabsEventRouter::OnActiveTabChanged(TabListInterface& tab_list,
                                           tabs::TabInterface* tab) {
    content::WebContents* tab_contents = tab->GetContents();
@@ -34,7 +86,7 @@ diff --git a/chrome/browser/extensions/api/tabs/tabs_event_router.cc b/chrome/br
  
    auto args = base::MakeRefCounted<EventArgs>();
    int tab_id = ExtensionTabUtil::GetTabId(tab_contents);
-@@ -517,7 +523,9 @@
+@@ -517,7 +528,9 @@
                                     tabs::TabInterface* tab,
                                     TabRemovedReason removed_reason) {
    content::WebContents* web_contents = tab->GetContents();
@@ -45,7 +97,7 @@ diff --git a/chrome/browser/extensions/api/tabs/tabs_event_router.cc b/chrome/br
  
    // Removing a tab shifts the tabs after it down by one; the tabs before it
    // keep their indices. The removed tab is already gone from `tab_list`, so
-@@ -544,9 +552,13 @@
+@@ -544,9 +557,13 @@
                                   tabs::TabInterface* tab,
                                   int from_index,
                                   int to_index) {
@@ -61,7 +113,7 @@ diff --git a/chrome/browser/extensions/api/tabs/tabs_event_router.cc b/chrome/br
  
    // Moving a tab shifts every tab between its old and new positions; the
    // tabs before both keep their indices.
-@@ -584,7 +596,9 @@
+@@ -584,7 +601,9 @@
  
    for (tabs::TabInterface* tab : highlighted_tabs) {
      content::WebContents* web_contents = tab->GetContents();
@@ -72,7 +124,7 @@ diff --git a/chrome/browser/extensions/api/tabs/tabs_event_router.cc b/chrome/br
  
      // All the tabs should be in the same window, so just grab the window ID and
      // browser context from the first.
-@@ -597,7 +611,9 @@
+@@ -597,7 +616,9 @@
      int tab_id = ExtensionTabUtil::GetTabId(web_contents);
      highlight_info.tab_ids.push_back(tab_id);
    }
