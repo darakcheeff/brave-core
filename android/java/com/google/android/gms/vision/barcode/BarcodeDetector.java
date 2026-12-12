@@ -7,7 +7,6 @@ package org.chromium.chrome.browser.qrreader;
 
 import android.content.Context;
 
-import com.google.android.gms.vision.barcode.Barcode;
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.MultiFormatReader;
 import com.google.zxing.PlanarYUVLuminanceSource;

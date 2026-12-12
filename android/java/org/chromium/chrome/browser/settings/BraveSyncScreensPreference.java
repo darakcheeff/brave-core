@@ -44,7 +44,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentContainerView;
 
-import com.google.android.gms.vision.barcode.Barcode;
+import org.chromium.chrome.browser.qrreader.Barcode;
 import com.google.android.material.tabs.TabLayout;
 
 import org.json.JSONException;

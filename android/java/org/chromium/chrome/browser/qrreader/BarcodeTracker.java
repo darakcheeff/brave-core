@@ -15,8 +15,6 @@
  */
 package org.chromium.chrome.browser.qrreader;
 
-import com.google.android.gms.vision.barcode.Barcode;
-
 public class BarcodeTracker extends Tracker<Barcode> {
     public BarcodeGraphicTrackerCallback mListener;
 

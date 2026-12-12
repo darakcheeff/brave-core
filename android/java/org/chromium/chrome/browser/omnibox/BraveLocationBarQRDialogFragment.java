@@ -19,7 +19,7 @@ import android.widget.ImageView;
 
 import androidx.fragment.app.DialogFragment;
 
-import com.google.android.gms.vision.barcode.Barcode;
+import org.chromium.chrome.browser.qrreader.Barcode;
 
 import org.chromium.base.Log;
 import org.chromium.base.task.PostTask;
