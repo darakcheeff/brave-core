@@ -24,7 +24,7 @@
     <string name="brave_profiles_multi_window_category">Разделённый экран и многооконность</string>
     <string name="brave_profiles_multi_window_info">Каждый профиль может работать в отдельном окне. Выберите «Открыть в разделённом экране» для параллельной работы без пересечения сессий.</string>
     <string name="brave_profiles_current_badge">Активен</string>
-    <string name="brave_profiles_storage_summary">Хранилище: %1$s • Цвет: %2$s</string>
+    <string name="brave_profiles_storage_summary">Хранилище: %1$s</string>
     <string name="brave_profiles_color_blue">Синий</string>
     <string name="brave_profiles_color_purple">Фиолетовый</string>
     <string name="brave_profiles_color_emerald">Изумрудный</string>

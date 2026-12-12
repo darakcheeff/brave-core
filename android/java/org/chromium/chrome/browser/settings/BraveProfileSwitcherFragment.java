@@ -13,13 +13,13 @@ import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -63,14 +63,6 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
     private PreferenceCategory mProfilesCategory;
     private ChromeBasePreference mAddProfilePref;
 
-    private static final int[] COLOR_NAME_RES = new int[] {
-        R.string.brave_profiles_color_blue,
-        R.string.brave_profiles_color_purple,
-        R.string.brave_profiles_color_emerald,
-        R.string.brave_profiles_color_orange,
-        R.string.brave_profiles_color_rose
-    };
-
     private static final String PREF_UA_PRESET = "brave.profile.user_agent_preset";
     private static final String PREF_UA_CUSTOM = "brave.profile.user_agent_custom";
 
@@ -106,8 +98,31 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         R.string.brave_ua_preset_custom
     };
 
+    private static Drawable createProfileColorIcon(Context context, int profileColor) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int size = (int) (36f * density);
+        int inset = (int) (7f * density);
+
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(profileColor);
+        circle.setSize(size, size);
+
+        Drawable icon = AppCompatResources.getDrawable(context, R.drawable.ic_profile_switcher);
+        if (icon == null) {
+            return circle;
+        }
+        Drawable tinted = DrawableCompat.wrap(icon.mutate());
+        DrawableCompat.setTint(tinted, Color.WHITE);
+
+        LayerDrawable layer = new LayerDrawable(new Drawable[] {circle, tinted});
+        layer.setLayerInset(1, inset, inset, inset, inset);
+        return layer;
+    }
+
     /**
-     * Preference row that draws a colored border around the currently active profile.
+     * Preference row that draws a bold colored border around the currently active profile
+     * and prevents ChromeBasePreference from tinting the colored profile circle icon.
      */
     private static class ProfileItemPreference extends ChromeBasePreference {
         private final boolean mIsActive;
@@ -124,32 +139,29 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
             super.onBindViewHolder(holder);
             View itemView = holder.itemView;
             float density = itemView.getResources().getDisplayMetrics().density;
+
+            // ChromeBasePreference applies a monochrome tint to android.R.id.icon;
+            // clear it and apply the colored circle + white avatar directly.
+            View iconRaw = holder.findViewById(android.R.id.icon);
+            if (iconRaw instanceof ImageView) {
+                ImageView iconView = (ImageView) iconRaw;
+                iconView.setImageTintList(null);
+                iconView.clearColorFilter();
+                iconView.setImageDrawable(
+                        createProfileColorIcon(iconView.getContext(), mProfileColor));
+            }
+
+            // Use setForeground so Chromium's Material 3 containment ItemDecoration /
+            // background cannot overwrite or hide the active profile's bold border.
             if (mIsActive) {
-                GradientDrawable bg = new GradientDrawable();
-                bg.setShape(GradientDrawable.RECTANGLE);
-                bg.setCornerRadius(12f * density);
-                bg.setColor(ColorUtils.setAlphaComponent(mProfileColor, 26));
-                bg.setStroke((int) (2.5f * density), mProfileColor);
-                itemView.setBackground(bg);
-
-                ViewGroup.LayoutParams lp = itemView.getLayoutParams();
-                if (lp instanceof ViewGroup.MarginLayoutParams) {
-                    int hMargin = (int) (10f * density);
-                    int vMargin = (int) (4f * density);
-                    ((ViewGroup.MarginLayoutParams) lp).setMargins(hMargin, vMargin, hMargin, vMargin);
-                    itemView.setLayoutParams(lp);
-                }
+                GradientDrawable border = new GradientDrawable();
+                border.setShape(GradientDrawable.RECTANGLE);
+                border.setCornerRadius(16f * density);
+                border.setColor(ColorUtils.setAlphaComponent(mProfileColor, 36));
+                border.setStroke((int) (3f * density), mProfileColor);
+                itemView.setForeground(border);
             } else {
-                TypedValue outValue = new TypedValue();
-                itemView.getContext().getTheme().resolveAttribute(
-                        android.R.attr.selectableItemBackground, outValue, true);
-                itemView.setBackgroundResource(outValue.resourceId);
-
-                ViewGroup.LayoutParams lp = itemView.getLayoutParams();
-                if (lp instanceof ViewGroup.MarginLayoutParams) {
-                    ((ViewGroup.MarginLayoutParams) lp).setMargins(0, 0, 0, 0);
-                    itemView.setLayoutParams(lp);
-                }
+                itemView.setForeground(null);
             }
         }
     }
@@ -181,35 +193,6 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         return profile.getName();
     }
 
-    private String getColorName(int colorIndex) {
-        if (colorIndex >= 0 && colorIndex < COLOR_NAME_RES.length) {
-            return getString(COLOR_NAME_RES[colorIndex]);
-        }
-        return getString(COLOR_NAME_RES[0]);
-    }
-
-    private Drawable createProfileColorIcon(Context context, int profileColor) {
-        float density = context.getResources().getDisplayMetrics().density;
-        int size = (int) (36f * density);
-        int inset = (int) (7f * density);
-
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(profileColor);
-        circle.setSize(size, size);
-
-        Drawable icon = AppCompatResources.getDrawable(context, R.drawable.ic_profile_switcher);
-        if (icon == null) {
-            return circle;
-        }
-        Drawable tinted = DrawableCompat.wrap(icon.mutate());
-        DrawableCompat.setTint(tinted, Color.WHITE);
-
-        LayerDrawable layer = new LayerDrawable(new Drawable[] {circle, tinted});
-        layer.setLayerInset(1, inset, inset, inset, inset);
-        return layer;
-    }
-
     private void refreshProfilesList() {
         Context context = getContext();
         if (context == null || mProfilesCategory == null) return;
@@ -231,12 +214,10 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
             }
             pref.setTitle(displayName);
 
-            String colorName = getColorName(profile.getAvatarColorIndex());
             pref.setSummary(
                     getString(
                             R.string.brave_profiles_storage_summary,
-                            profile.getProfileDir(),
-                            colorName));
+                            profile.getProfileDir()));
 
             pref.setOnPreferenceClickListener(p -> {
                 showProfileOptionsDialog(profile);

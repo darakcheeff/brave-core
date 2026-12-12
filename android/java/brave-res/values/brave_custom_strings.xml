@@ -24,7 +24,7 @@
     <string name="brave_profiles_multi_window_category">Split-Screen &amp; Multi-Window</string>
     <string name="brave_profiles_multi_window_info">Each profile can run in an independent task window. Select Split Screen on any profile to run side-by-side without session conflicts.</string>
     <string name="brave_profiles_current_badge">Active</string>
-    <string name="brave_profiles_storage_summary">Storage: %1$s • Color: %2$s</string>
+    <string name="brave_profiles_storage_summary">Storage: %1$s</string>
     <string name="brave_profiles_color_blue">Blue</string>
     <string name="brave_profiles_color_purple">Purple</string>
     <string name="brave_profiles_color_emerald">Emerald Green</string>
