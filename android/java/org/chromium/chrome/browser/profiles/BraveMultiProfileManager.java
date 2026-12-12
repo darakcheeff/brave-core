@@ -17,7 +17,7 @@ import org.chromium.base.ContextUtils;
 import org.chromium.base.Log;
 import org.chromium.base.task.PostTask;
 import org.chromium.base.task.TaskTraits;
-import org.chromium.chrome.browser.ChromeTabbedActivity;
+import org.chromium.chrome.browser.ChromeTabbedActivity2;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -272,19 +272,21 @@ public class BraveMultiProfileManager {
         } else if ("profile_4".equals(profileId)) {
             return BraveMultiInstanceActivity4.class;
         }
-        return ChromeTabbedActivity.class;
+        // Use ChromeTabbedActivity2 for default/other secondary windows so launching
+        // adjacent from a non-default active profile doesn't collide with the already-running
+        // primary ChromeTabbedActivity (singleTask).
+        return ChromeTabbedActivity2.class;
     }
 
     /**
-     * Launches a secondary profile into an independent Android 10 EMUI split-screen task window.
+     * Launches a secondary browser window into an independent Android multi-window task.
+     * In split-screen mode FLAG_ACTIVITY_LAUNCH_ADJACENT positions it side-by-side;
+     * in full-screen mode it creates a separate task window visible in Recents.
      */
     public void launchProfileInAdjacentWindow(Context context, BraveProfileInfo profile) {
         Class<? extends Activity> activityClass = getActivityClassForProfile(profile.getId());
         Intent intent = new Intent(context, activityClass);
-        intent.setAction(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
-        // FLAG_ACTIVITY_LAUNCH_ADJACENT instructs Android 10 EMUI to position the activity
-        // side-by-side in split-screen / multi-window mode.
+        intent.putExtra("brave_profile_id", profile.getId());
         intent.addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
