@@ -7,6 +7,7 @@ package org.chromium.chrome.browser.ntp;
 
 import static org.chromium.build.NullUtil.assertNonNull;
 import static org.chromium.build.NullUtil.assumeNonNull;
+import static org.chromium.ui.base.ViewUtils.dpToPx;
 import static org.chromium.ui.base.ViewUtils.getRelativeLayoutPosition;
 
 import android.app.Activity;
