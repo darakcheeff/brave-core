@@ -6,10 +6,14 @@
 package org.chromium.chrome.browser.settings;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -27,9 +31,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.graphics.ColorUtils;
-import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceViewHolder;
@@ -98,40 +100,50 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         R.string.brave_ua_preset_custom
     };
 
-    private static Drawable createProfileColorIcon(Context context, int profileColor) {
+    private static Drawable createProfileColorIcon(
+            Context context, int profileColor, String displayName) {
         float density = context.getResources().getDisplayMetrics().density;
-        int size = (int) (36f * density);
-        int inset = (int) (7f * density);
+        int size = Math.max(1, (int) (40f * density));
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
 
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(profileColor);
-        circle.setSize(size, size);
+        Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bgPaint.setStyle(Paint.Style.FILL);
+        bgPaint.setColor(profileColor);
+        float radius = size / 2f;
+        canvas.drawCircle(radius, radius, radius, bgPaint);
 
-        Drawable icon = AppCompatResources.getDrawable(context, R.drawable.ic_profile_switcher);
-        if (icon == null) {
-            return circle;
+        String letter = "P";
+        if (!TextUtils.isEmpty(displayName)) {
+            letter = displayName.trim().substring(0, 1).toUpperCase();
         }
-        Drawable tinted = DrawableCompat.wrap(icon.mutate());
-        DrawableCompat.setTint(tinted, Color.WHITE);
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setColor(Color.WHITE);
+        textPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setTextSize(18f * density);
+        Paint.FontMetrics fm = textPaint.getFontMetrics();
+        float textY = radius - (fm.ascent + fm.descent) / 2f;
+        canvas.drawText(letter, radius, textY, textPaint);
 
-        LayerDrawable layer = new LayerDrawable(new Drawable[] {circle, tinted});
-        layer.setLayerInset(1, inset, inset, inset, inset);
-        return layer;
+        return new BitmapDrawable(context.getResources(), bmp);
     }
 
     /**
      * Preference row that draws a bold colored border around the currently active profile
-     * and prevents ChromeBasePreference from tinting the colored profile circle icon.
+     * and renders a true colored circular avatar with the profile's initial.
      */
     private static class ProfileItemPreference extends ChromeBasePreference {
         private final boolean mIsActive;
         private final int mProfileColor;
+        private final String mDisplayName;
 
-        ProfileItemPreference(Context context, boolean isActive, int profileColor) {
+        ProfileItemPreference(
+                Context context, boolean isActive, int profileColor, String displayName) {
             super(context);
             mIsActive = isActive;
             mProfileColor = profileColor;
+            mDisplayName = displayName;
         }
 
         @Override
@@ -141,14 +153,15 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
             float density = itemView.getResources().getDisplayMetrics().density;
 
             // ChromeBasePreference applies a monochrome tint to android.R.id.icon;
-            // clear it and apply the colored circle + white avatar directly.
+            // clear it and apply a direct BitmapDrawable so the profile color renders cleanly.
             View iconRaw = holder.findViewById(android.R.id.icon);
             if (iconRaw instanceof ImageView) {
                 ImageView iconView = (ImageView) iconRaw;
                 iconView.setImageTintList(null);
                 iconView.clearColorFilter();
                 iconView.setImageDrawable(
-                        createProfileColorIcon(iconView.getContext(), mProfileColor));
+                        createProfileColorIcon(
+                                iconView.getContext(), mProfileColor, mDisplayName));
             }
 
             // Use setForeground so Chromium's Material 3 containment ItemDecoration /
@@ -203,12 +216,13 @@ public class BraveProfileSwitcherFragment extends BravePreferenceFragment
         List<BraveProfileInfo> profiles = manager.getProfiles();
         for (BraveProfileInfo profile : profiles) {
             int profileColor = profile.getAvatarColor();
+            String baseName = getLocalizedProfileName(profile);
             ProfileItemPreference pref =
-                    new ProfileItemPreference(context, profile.isCurrent(), profileColor);
+                    new ProfileItemPreference(context, profile.isCurrent(), profileColor, baseName);
             pref.setKey("profile_item_" + profile.getId());
-            pref.setIcon(createProfileColorIcon(context, profileColor));
+            pref.setIcon(createProfileColorIcon(context, profileColor, baseName));
 
-            String displayName = getLocalizedProfileName(profile);
+            String displayName = baseName;
             if (profile.isCurrent()) {
                 displayName = displayName + " (" + getString(R.string.brave_profiles_current_badge) + ")";
             }
