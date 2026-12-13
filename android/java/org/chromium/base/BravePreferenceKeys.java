@@ -146,6 +146,9 @@ public final class BravePreferenceKeys {
     public static final String BRAVE_NTP_TOP_SITES_DISPLAY_MODE =
             "brave_ntp_top_sites_display_mode";
 
+    public static final String BRAVE_NTP_TOP_SITES_TOOLTIP_DISMISSED =
+            "brave_ntp_top_sites_tooltip_dismissed";
+
     public static final String BRAVE_MCP_SERVER_ENABLED = "brave_mcp_server_enabled";
     public static final String BRAVE_MCP_SERVER_PORT = "brave_mcp_server_port";
     public static final String BRAVE_MCP_SERVER_AUTH_TOKEN = "brave_mcp_server_auth_token";
