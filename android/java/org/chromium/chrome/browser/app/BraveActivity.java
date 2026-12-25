@@ -164,7 +164,9 @@ import org.chromium.chrome.browser.tabmodel.TabModelUtils;
 import org.chromium.chrome.browser.tabwindow.TabWindowManager;
 import org.chromium.chrome.browser.theme.BraveAccentColorBridge;
 import org.chromium.chrome.browser.toolbar.BraveToolbarManager;
+import org.chromium.chrome.browser.toolbar.ToolbarManager;
 import org.chromium.chrome.browser.toolbar.bottom.BottomToolbarConfiguration;
+import org.chromium.chrome.browser.toolbar.extensions.ExtensionsToolbarCoordinator;
 import org.chromium.chrome.browser.toolbar.top.BraveToolbarLayoutImpl;
 import org.chromium.chrome.browser.ui.RootUiCoordinator;
 import org.chromium.chrome.browser.ui.appmenu.AppMenuPropertiesDelegate;
@@ -372,6 +374,16 @@ public abstract class BraveActivity extends ChromeActivity
             // Follow upstream code and pass null as fragment to show
             // that defaults to main settings screen.
             settingsNavigation.startSettings(BraveActivity.this, null, bundle);
+            return true;
+        } else if (id == R.id.extensions_menu_menu_id) {
+            ToolbarManager toolbarManager = getToolbarManager();
+            ExtensionsToolbarCoordinator coordinator =
+                    toolbarManager != null ? toolbarManager.getExtensionsToolbarCoordinator() : null;
+            if (coordinator != null) {
+                coordinator.showExtensionsMenu();
+            } else {
+                openNewOrSelectExistingTab(UrlConstants.CHROME_EXTENSIONS_URL);
+            }
             return true;
         }
 
