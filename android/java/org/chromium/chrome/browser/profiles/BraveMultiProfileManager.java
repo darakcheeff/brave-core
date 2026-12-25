@@ -263,18 +263,9 @@ public class BraveMultiProfileManager {
     }
 
     public static Class<? extends Activity> getActivityClassForProfile(String profileId) {
-        if ("profile_1".equals(profileId)) {
-            return BraveMultiInstanceActivity1.class;
-        } else if ("profile_2".equals(profileId)) {
-            return BraveMultiInstanceActivity2.class;
-        } else if ("profile_3".equals(profileId)) {
-            return BraveMultiInstanceActivity3.class;
-        } else if ("profile_4".equals(profileId)) {
-            return BraveMultiInstanceActivity4.class;
-        }
-        // Use ChromeTabbedActivity2 for default/other secondary windows so launching
-        // adjacent from a non-default active profile doesn't collide with the already-running
-        // primary ChromeTabbedActivity (singleTask).
+        // Chromium 158/159 MultiInstanceManager only accepts ChromeTabbedActivity2 for a
+        // secondary window; custom subclasses (BraveMultiInstanceActivity1..4) finish()
+        // immediately in onCreate because TabWindowManager rejects unassigned components.
         return ChromeTabbedActivity2.class;
     }
 
