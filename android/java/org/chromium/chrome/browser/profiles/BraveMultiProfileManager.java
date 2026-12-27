@@ -9,15 +9,20 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.provider.Browser;
 import android.text.TextUtils;
 
 import androidx.annotation.Nullable;
 
 import org.chromium.base.ContextUtils;
+import org.chromium.base.IntentUtils;
 import org.chromium.base.Log;
 import org.chromium.base.task.PostTask;
 import org.chromium.base.task.TaskTraits;
+import org.chromium.chrome.browser.ChromeTabbedActivity;
 import org.chromium.chrome.browser.ChromeTabbedActivity2;
+import org.chromium.chrome.browser.IntentHandler;
+import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -263,25 +268,31 @@ public class BraveMultiProfileManager {
     }
 
     public static Class<? extends Activity> getActivityClassForProfile(String profileId) {
-        // Chromium 158/159 MultiInstanceManager only accepts ChromeTabbedActivity2 for a
-        // secondary window; custom subclasses (BraveMultiInstanceActivity1..4) finish()
-        // immediately in onCreate because TabWindowManager rejects unassigned components.
+        // On API 31+ with singleInstancePerTask enabled, Chromium uses ChromeTabbedActivity
+        // (and bounces ChromeTabbedActivity2 back to it). On API < 31, Chromium uses
+        // ChromeTabbedActivity2 for secondary split-screen windows.
+        if (MultiWindowUtils.isMultiInstanceApi31Enabled()) {
+            return ChromeTabbedActivity.class;
+        }
         return ChromeTabbedActivity2.class;
     }
 
     /**
      * Launches a secondary browser window into an independent Android multi-window task.
-     * In split-screen mode FLAG_ACTIVITY_LAUNCH_ADJACENT positions it side-by-side;
-     * in full-screen mode it creates a separate task window visible in Recents.
+     * Matches MultiWindowUtils#createNewWindowIntent extras so Chromium accepts the intent
+     * instead of finishing it immediately.
      */
     public void launchProfileInAdjacentWindow(Context context, BraveProfileInfo profile) {
         Class<? extends Activity> activityClass = getActivityClassForProfile(profile.getId());
         Intent intent = new Intent(context, activityClass);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+        intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
+        intent.putExtra(IntentHandler.EXTRA_PREFER_NEW, true);
+        intent.putExtra(Browser.EXTRA_APPLICATION_ID, context.getPackageName());
+        intent.putExtra(Browser.EXTRA_CREATE_NEW_TAB, true);
+        IntentUtils.addTrustedIntentExtras(intent);
         intent.putExtra("brave_profile_id", profile.getId());
-        intent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK
-                | Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
-                | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
         context.startActivity(intent);
     }
 }
