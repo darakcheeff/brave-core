@@ -723,8 +723,7 @@ jobs:
             --latest=false \
             --notes "Custom GMS-free Brave Android APK build (v1.101.68 / Chromium 159) with debloat, multi-profile, Leo AI, extensions pinning, stealth MCP, and embedded Tor."
 
-          echo "Build finished! Cleaning up checkpoint release..."
-          gh release delete "$CHECKPOINT_TAG" --yes --cleanup-tag || true
+          echo "Build finished! Keeping checkpoint release $CHECKPOINT_TAG for fast incremental rebuilds."
 
       - name: Save Release Checkpoint (on incomplete or timeout)
         if: (always() || cancelled()) && steps.package.outputs.apk_exists != 'true'
