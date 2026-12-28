@@ -747,12 +747,12 @@ jobs:
             for attempt in 1 2 3 4 5; do
               echo "Upload attempt $attempt of 5..."
               if gh release view "$CHECKPOINT_TAG" >/dev/null 2>&1; then
-                if gh release upload "$CHECKPOINT_TAG" checkpoint-android-${{ inputs.target_cpu }}.tar.zst.part_* --clobber; then
+                if timeout 900 gh release upload "$CHECKPOINT_TAG" checkpoint-android-${{ inputs.target_cpu }}.tar.zst.part_* --clobber; then
                   echo "Checkpoint uploaded successfully on attempt $attempt."
                   break
                 fi
               else
-                if gh release create "$CHECKPOINT_TAG" checkpoint-android-${{ inputs.target_cpu }}.tar.zst.part_* \
+                if timeout 900 gh release create "$CHECKPOINT_TAG" checkpoint-android-${{ inputs.target_cpu }}.tar.zst.part_* \
                   --title "Android ${{ inputs.target_cpu }} Build Checkpoint" \
                   --prerelease \
                   --notes "Automated incremental build checkpoint for GitHub Actions runner."; then
