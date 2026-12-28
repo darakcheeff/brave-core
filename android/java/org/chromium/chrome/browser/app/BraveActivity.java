@@ -939,6 +939,9 @@ public abstract class BraveActivity extends ChromeActivity
             BraveMultiWindowUtils.setCheckUpgradeEnableMultiWindows(true);
         }
 
+        // Run custom in-place upgrade migrations so newly added features override stale state.
+        org.chromium.chrome.browser.profiles.BraveMultiProfileManager.ensureUpToDateState();
+
         if (!isFirstInstall
                 && !BravePrefServiceBridge.getInstance().getPlayYTVideoInBrowserEnabled()
                 && ChromeSharedPreferences.getInstance()

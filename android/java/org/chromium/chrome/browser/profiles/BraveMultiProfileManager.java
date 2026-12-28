@@ -22,6 +22,7 @@ import org.chromium.base.task.TaskTraits;
 import org.chromium.chrome.browser.ChromeTabbedActivity;
 import org.chromium.chrome.browser.ChromeTabbedActivity2;
 import org.chromium.chrome.browser.IntentHandler;
+import org.chromium.chrome.browser.multiwindow.BraveMultiWindowUtils;
 import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
 
 import org.json.JSONArray;
@@ -40,6 +41,8 @@ public class BraveMultiProfileManager {
     public static final String PREF_BRAVE_PROFILES_JSON = "brave_profiles_json";
     public static final String PREF_ACTIVE_PROFILE_ID = "brave_active_profile_id";
     public static final String PREF_ACTIVE_PROFILE_DIR = "brave_active_profile_directory";
+    public static final String PREF_CUSTOM_MIGRATION_VERSION = "brave_custom_migration_version";
+    private static final int CURRENT_CUSTOM_MIGRATION_VERSION = 1;
 
     public static final int MAX_PROFILES = 5; // Default + 4 Multi-Instance activities
 
@@ -278,11 +281,49 @@ public class BraveMultiProfileManager {
     }
 
     /**
+     * Runs idempotent, versioned migrations when upgrading over an older build so new
+     * custom features automatically override stale flags/preferences without clearing user data.
+     */
+    public static void ensureUpToDateState() {
+        SharedPreferences prefs = ContextUtils.getAppSharedPreferences();
+        int appliedVersion = prefs.getInt(PREF_CUSTOM_MIGRATION_VERSION, 0);
+        if (appliedVersion >= CURRENT_CUSTOM_MIGRATION_VERSION) {
+            return;
+        }
+        Log.w(
+                "BraveMultiDbg",
+                "Running custom upgrade migration "
+                        + appliedVersion
+                        + " -> "
+                        + CURRENT_CUSTOM_MIGRATION_VERSION);
+        // Ensure multi-window is enabled after upgrading over older builds.
+        BraveMultiWindowUtils.updateEnableMultiWindows(true);
+        BraveMultiWindowUtils.setCheckUpgradeEnableMultiWindows(true);
+
+        // Clear stale legacy multi-instance task/window entries left behind by older builds
+        // (e.g. removed BraveMultiInstanceActivity1..4 task mappings) without touching user data.
+        SharedPreferences chromePrefs = prefs;
+        SharedPreferences.Editor editor = chromePrefs.edit();
+        for (String key : new ArrayList<>(chromePrefs.getAll().keySet())) {
+            if (key.startsWith("Chrome.MultiInstance.TaskMap.")
+                    || key.startsWith("Chrome.MultiInstance.LastAccessedTime.")
+                    || key.equals("Chrome.MultiInstance.MergedInstanceTaskId")) {
+                editor.remove(key);
+            }
+        }
+        editor.putInt(PREF_CUSTOM_MIGRATION_VERSION, CURRENT_CUSTOM_MIGRATION_VERSION).apply();
+    }
+
+    /**
      * Launches a secondary browser window into an independent Android multi-window task.
      * Matches MultiWindowUtils#createNewWindowIntent extras so Chromium accepts the intent
      * instead of finishing it immediately.
      */
     public void launchProfileInAdjacentWindow(Context context, BraveProfileInfo profile) {
+        ensureUpToDateState();
+        if (!BraveMultiWindowUtils.shouldEnableMultiWindows()) {
+            BraveMultiWindowUtils.updateEnableMultiWindows(true);
+        }
         Class<? extends Activity> activityClass = getActivityClassForProfile(profile.getId());
         Intent intent = new Intent(context, activityClass);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -293,6 +334,16 @@ public class BraveMultiProfileManager {
         intent.putExtra(Browser.EXTRA_CREATE_NEW_TAB, true);
         IntentUtils.addTrustedIntentExtras(intent);
         intent.putExtra("brave_profile_id", profile.getId());
+        Log.w(
+                "BraveMultiDbg",
+                "launchProfileInAdjacentWindow: profile="
+                        + profile.getId()
+                        + " target="
+                        + activityClass.getSimpleName()
+                        + " sdk="
+                        + android.os.Build.VERSION.SDK_INT
+                        + " api31Enabled="
+                        + MultiWindowUtils.isMultiInstanceApi31Enabled());
         context.startActivity(intent);
     }
 }
