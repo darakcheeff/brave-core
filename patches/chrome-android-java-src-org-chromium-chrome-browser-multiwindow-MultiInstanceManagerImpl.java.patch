@@ -1,16 +1,33 @@
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerImpl.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerImpl.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerImpl.java
-@@ -163,6 +163,12 @@
+@@ -163,6 +163,10 @@
              // to incorrect startup, then no other instances should exist. Reset the merged instance
              // task id.
              setMergedInstanceTaskId(0);
-+            // Explicit profile secondary window launch should proceed instead of requiring a
-+            // second tap after clearing stale sMergedInstanceTaskId.
-+            if (mActivity.getIntent() != null
-+                    && mActivity.getIntent().hasExtra("brave_profile_id")) {
++            // Keep both windows alive when Brave multi-window / multi-profile is enabled.
++            if (BraveMultiWindowUtils.shouldEnableMultiWindows()) {
 +                return true;
 +            }
              return false;
          } else if (!mergedInstanceTaskStillRunning) {
              setMergedInstanceTaskId(0);
+@@ -412,6 +416,10 @@
+ 
+     private void killOtherTask() {
+         if (!isTabModelMergingEnabled()) return;
++        // Do not kill the other Brave window task when multi-window is explicitly enabled
++        // (otherwise launching ChromeTabbedActivity2 in fullscreen removes Main from Recents
++        // and sets sMergedInstanceTaskId, blocking Main from re-opening).
++        if (BraveMultiWindowUtils.shouldEnableMultiWindows()) return;
+ 
+         Class<?> otherWindowActivityClass =
+                 assumeNonNull(mMultiWindowModeStateDispatcher.getOpenInOtherWindowActivity());
+@@ -455,6 +463,7 @@
+     public void maybeMergeTabs() {
+         assert !mDestroyed;
+         if (!isTabModelMergingEnabled() || mDestroyed) return;
++        if (BraveMultiWindowUtils.shouldEnableMultiWindows()) return;
+ 
+         killOtherTask();
+         RecordUserAction.record("Android.MergeState.Live");
