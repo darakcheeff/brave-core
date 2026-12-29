@@ -55,7 +55,7 @@ public class BraveBackupRestoreFragment extends BravePreferenceFragment
     @Override
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, String rootKey) {
         SettingsUtils.addPreferencesFromResource(this, R.xml.brave_backup_restore_preferences);
-        mPageTitle.set("Backup & Restore");
+        mPageTitle.set("Резервное копирование");
 
         mCreateBackupPref = (ChromeBasePreference) findPreference(PREF_CREATE_BACKUP);
         mRestoreBackupPref = (ChromeBasePreference) findPreference(PREF_RESTORE_BACKUP);
@@ -95,19 +95,19 @@ public class BraveBackupRestoreFragment extends BravePreferenceFragment
         layout.setPadding(padding, padding / 2, padding, padding / 2);
 
         final EditText passInput = new EditText(context);
-        passInput.setHint("Encryption Password (Optional)");
+        passInput.setHint("Пароль шифрования (необязательно)");
         passInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         layout.addView(passInput);
 
         new AlertDialog.Builder(context)
-                .setTitle("Create Backup (.bravebak)")
-                .setMessage("Enter an optional master password to encrypt your profiles, bookmarks, and extensions.")
+                .setTitle("Создать резервную копию (.bravebak)")
+                .setMessage("Введите необязательный мастер-пароль для шифрования профилей, закладок и расширений.")
                 .setView(layout)
-                .setPositiveButton("Choose Location", (dialog, which) -> {
+                .setPositiveButton("Выбрать место", (dialog, which) -> {
                     mPendingExportPassword = passInput.getText().toString();
                     launchFilePickerForExport();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("Отмена", null)
                 .show();
     }
 
@@ -145,17 +145,17 @@ public class BraveBackupRestoreFragment extends BravePreferenceFragment
             final String password = mPendingExportPassword != null ? mPendingExportPassword : "";
             mPendingExportPassword = null;
 
-            Toast.makeText(context, "Exporting backup to file...", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "Экспорт резервной копии...", Toast.LENGTH_SHORT).show();
             BraveBackupManager.BackupOptions options = new BraveBackupManager.BackupOptions();
             BraveBackupManager.getInstance().exportBackup(context, uri, password, options, success -> {
                 if (success) {
                     new AlertDialog.Builder(context)
-                            .setTitle("Backup Created")
-                            .setMessage("Your encrypted .bravebak archive was successfully saved.")
-                            .setPositiveButton("OK", null)
+                            .setTitle("Резервная копия создана")
+                            .setMessage("Зашифрованный архив .bravebak успешно сохранён.")
+                            .setPositiveButton("ОК", null)
                             .show();
                 } else {
-                    Toast.makeText(context, "Failed to create backup file", Toast.LENGTH_LONG).show();
+                    Toast.makeText(context, "Не удалось создать файл резервной копии", Toast.LENGTH_LONG).show();
                 }
             });
         } else if (requestCode == REQUEST_CODE_RESTORE_BACKUP) {
@@ -173,19 +173,19 @@ public class BraveBackupRestoreFragment extends BravePreferenceFragment
         layout.setPadding(padding, padding / 2, padding, padding / 2);
 
         final EditText passInput = new EditText(context);
-        passInput.setHint("Password (leave blank if none)");
+        passInput.setHint("Пароль (оставьте пустым, если не задавался)");
         passInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         layout.addView(passInput);
 
         new AlertDialog.Builder(context)
-                .setTitle("Unlock Backup")
-                .setMessage("Enter the password used when creating this backup.")
+                .setTitle("Расшифровка копии")
+                .setMessage("Введите пароль, заданный при создании этой резервной копии.")
                 .setView(layout)
-                .setPositiveButton("Unlock", (dialog, which) -> {
+                .setPositiveButton("Открыть", (dialog, which) -> {
                     String password = passInput.getText().toString();
                     verifyAndConfirmRestore(uri, password);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("Отмена", null)
                 .show();
     }
 
@@ -193,38 +193,38 @@ public class BraveBackupRestoreFragment extends BravePreferenceFragment
         Context context = getContext();
         if (context == null) return;
 
-        Toast.makeText(context, "Reading backup archive...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, "Чтение архива...", Toast.LENGTH_SHORT).show();
         BraveBackupManager.getInstance().readManifest(context, uri, password, manifest -> {
             if (manifest == null) {
                 new AlertDialog.Builder(context)
-                        .setTitle("Decryption Failed")
-                        .setMessage("Could not read backup. Please check your password or ensure the file is a valid .bravebak container.")
-                        .setPositiveButton("OK", null)
+                        .setTitle("Ошибка расшифровки")
+                        .setMessage("Не удалось прочитать архив. Проверьте пароль и убедитесь, что выбран корректный файл .bravebak.")
+                        .setPositiveButton("ОК", null)
                         .show();
                 return;
             }
 
             StringBuilder details = new StringBuilder();
-            details.append("Profiles in backup: ").append(manifest.profileNames.size()).append("\n");
+            details.append("Профилей в копии: ").append(manifest.profileNames.size()).append("\n");
             for (String name : manifest.profileNames) {
                 details.append(" • ").append(name).append("\n");
             }
-            details.append("\nRestoring will merge these profiles and restart Brave.");
+            details.append("\nВосстановление объединит профили и перезапустит Brave.");
 
             new AlertDialog.Builder(context)
-                    .setTitle("Restore Profiles & Data?")
+                    .setTitle("Восстановить профили и данные?")
                     .setMessage(details.toString())
-                    .setPositiveButton("Restore & Restart", (d, w) -> {
-                        Toast.makeText(context, "Restoring data...", Toast.LENGTH_SHORT).show();
+                    .setPositiveButton("Восстановить и перезапустить", (d, w) -> {
+                        Toast.makeText(context, "Восстановление данных...", Toast.LENGTH_SHORT).show();
                         BraveBackupManager.getInstance().importBackup(context, uri, password, success -> {
                             if (success) {
                                 BraveRelaunchUtils.restart();
                             } else {
-                                Toast.makeText(context, "Restore failed", Toast.LENGTH_LONG).show();
+                                Toast.makeText(context, "Ошибка восстановления", Toast.LENGTH_LONG).show();
                             }
                         });
                     })
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton("Отмена", null)
                     .show();
         });
     }

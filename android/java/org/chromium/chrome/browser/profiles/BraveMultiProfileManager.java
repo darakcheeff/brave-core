@@ -290,12 +290,6 @@ public class BraveMultiProfileManager {
         if (appliedVersion >= CURRENT_CUSTOM_MIGRATION_VERSION) {
             return;
         }
-        Log.w(
-                "BraveMultiDbg",
-                "Running custom upgrade migration "
-                        + appliedVersion
-                        + " -> "
-                        + CURRENT_CUSTOM_MIGRATION_VERSION);
         // Ensure multi-window is enabled after upgrading over older builds.
         BraveMultiWindowUtils.updateEnableMultiWindows(true);
         BraveMultiWindowUtils.setCheckUpgradeEnableMultiWindows(true);
@@ -334,16 +328,6 @@ public class BraveMultiProfileManager {
         intent.putExtra(Browser.EXTRA_CREATE_NEW_TAB, true);
         IntentUtils.addTrustedIntentExtras(intent);
         intent.putExtra("brave_profile_id", profile.getId());
-        Log.w(
-                "BraveMultiDbg",
-                "launchProfileInAdjacentWindow: profile="
-                        + profile.getId()
-                        + " target="
-                        + activityClass.getSimpleName()
-                        + " sdk="
-                        + android.os.Build.VERSION.SDK_INT
-                        + " api31Enabled="
-                        + MultiWindowUtils.isMultiInstanceApi31Enabled());
         context.startActivity(intent);
     }
 }

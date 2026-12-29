@@ -8,36 +8,36 @@
 
     <PreferenceCategory
         android:key="backup_export_category"
-        android:title="Export Backup">
+        android:title="Экспорт резервной копии">
 
         <org.chromium.components.browser_ui.settings.ChromeBasePreference
             android:key="pref_create_backup"
             android:icon="@drawable/ic_backup_restore"
-            android:title="Create Backup (.bravebak)"
-            android:summary="Export profiles, bookmarks, extensions, and shields rules into an encrypted container" />
+            android:title="Создать резервную копию (.bravebak)"
+            android:summary="Экспортировать профили, закладки, расширения и правила Shields в зашифрованный архив" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
         android:key="backup_import_category"
-        android:title="Restore Backup">
+        android:title="Восстановление">
 
         <org.chromium.components.browser_ui.settings.ChromeBasePreference
             android:key="pref_restore_backup"
             android:icon="@drawable/ic_backup_restore"
-            android:title="Restore from Backup (.bravebak)"
-            android:summary="Import and restore all profiles and settings from a previously saved backup file" />
+            android:title="Восстановить из копии (.bravebak)"
+            android:summary="Импортировать и восстановить все профили и настройки из ранее сохранённого файла" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
         android:key="backup_security_category"
-        android:title="Security &amp; Storage">
+        android:title="Безопасность и хранение">
 
         <org.chromium.components.browser_ui.settings.ChromeBasePreference
             android:key="pref_backup_info"
             android:selectable="false"
-            android:summary="Backups are protected using AES-256-GCM encryption with PBKDF2 key derivation. Saved files can be restored across different Android devices or stored securely on an SD card or USB flash drive." />
+            android:summary="Резервные копии защищены шифрованием AES-256-GCM с выводом ключа PBKDF2. Файлы можно переносить между устройствами Android или хранить на SD-карте / USB-флешке." />
 
     </PreferenceCategory>
 

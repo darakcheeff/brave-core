@@ -29,57 +29,7 @@ index 44e33fe8aa4c8a87528330553ea11f776823912a..585f9c88f6c54263facf7a599f4c3926
                          if (mMultiInstanceManager != null) {
                              mMultiInstanceManager.onTabStateInitialized();
                          }
-@@ -4401,27 +4414,48 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
-             mSupportedProfileType = instanceIdInfo.profileType;
-             logIntentInfo(intent);
-+            Log.w(
-+                    "BraveMultiDbg",
-+                    "isStartedUpCorrectly: class="
-+                            + getClass().getSimpleName()
-+                            + " windowIdIn="
-+                            + windowId
-+                            + " allocId="
-+                            + mWindowId
-+                            + " allocType="
-+                            + instanceIdInfo.allocationType
-+                            + " taskId="
-+                            + ApplicationStatus.getTaskId(this));
-             // If a new instance ID was allocated for the newly created activity, potentially
-             // dispatch it to an existing activity under special circumstances. See
-             // |#maybeDispatchIntentInExistingActivity(Intent)| for details.
-             if (instanceIdInfo.allocationType == InstanceAllocationType.NEW_INSTANCE_NEW_TASK
-                     && maybeDispatchIntentInExistingActivity(intent)) {
-+                Log.w("BraveMultiDbg", "isStartedUpCorrectly: false (maybeDispatchIntentInExistingActivity)");
-                 return false;
-             }
-         }
-         if (mWindowId == INVALID_WINDOW_ID) {
-             Log.i(TAG, "Window ID not allocated. Finishing the activity");
-+            Log.w("BraveMultiDbg", "isStartedUpCorrectly: false (INVALID_WINDOW_ID)");
-             MultiWindowUtils.showInstanceCreationLimitToast(this);
-             recordMaxWindowLimitExceededHistogram(/* limitExceeded= */ true);
-             return false;
-         }
- 
-         assert mSupportedProfileType != SupportedProfileType.UNSET;
- 
-         if (mMultiInstanceManager != null
-                 && !mMultiInstanceManager.isStartedUpCorrectly(ApplicationStatus.getTaskId(this))) {
-+            Log.w(
-+                    "BraveMultiDbg",
-+                    "isStartedUpCorrectly: false (mMultiInstanceManager="
-+                            + mMultiInstanceManager.getClass().getSimpleName()
-+                            + ")");
-             return false;
-         }
-         recordMaxWindowLimitExceededHistogram(/* limitExceeded= */ false);
- 
--        return super.isStartedUpCorrectly(intent);
-+        boolean superResult = super.isStartedUpCorrectly(intent);
-+        Log.w("BraveMultiDbg", "isStartedUpCorrectly: superResult=" + superResult);
-+        return superResult;
-     }
-@@ -4827,11 +4860,23 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+@@ -4827,11 +4840,23 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                  RecordUserAction.record("MobileMenuRecentEntry");
              }
          } else if (id == R.id.extensions_menu_menu_id) {
@@ -107,7 +57,7 @@ index 44e33fe8aa4c8a87528330553ea11f776823912a..585f9c88f6c54263facf7a599f4c3926
          } else if (id == R.id.manage_extensions_menu_id) {
              LoadUrlParams params =
                      new LoadUrlParams(
-@@ -5593,6 +5638,9 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+@@ -5593,6 +5606,9 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
      public void onSaveInstanceState(Bundle outState) {
          try (TraceEvent e = TraceEvent.scoped("ChromeTabbedActivity.onSaveInstanceState")) {
              super.onSaveInstanceState(outState);
